@@ -59,7 +59,7 @@ export default function TrackingClient({
           setError("Authentication failed. Please log in again.");
         } else if (err.response?.status === 403) {
           setError("Access denied. Insufficient permissions.");
-        } else if (err.response?.status >= 500) {
+        } else if ((err.response?.status ?? 0) >= 500) {
           setError("Server error. Please try again later.");
         } else {
           setError(`Failed to load assets: ${err.response?.data?.detail || err.message}`);
@@ -93,7 +93,7 @@ export default function TrackingClient({
           setError("Access denied. Insufficient permissions.");
         } else if (err.response?.status === 404) {
           setError("Asset not found.");
-        } else if (err.response?.status >= 500) {
+        } else if ((err.response?.status ?? 0) >= 500) {
           setError("Server error. Please try again later.");
         } else {
           setError(`Failed to load asset tracking: ${err.response?.data?.detail || err.message}`);
@@ -129,7 +129,7 @@ export default function TrackingClient({
           setError("Access denied. Insufficient permissions.");
         } else if (err.response?.status === 404) {
           setError("Asset components not found.");
-        } else if (err.response?.status >= 500) {
+        } else if ((err.response?.status ?? 0) >= 500) {
           setError("Server error. Please try again later.");
         } else {
           setError(`Failed to load components: ${err.response?.data?.detail || err.message}`);

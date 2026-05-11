@@ -1,52 +1,69 @@
 version: "3.9"
 
 services:
-  postgres:
+  # -------------------------
+  # PostgreSQL Database
+  # -------------------------
+  db:
     image: postgres:16-alpine
-    container_name: asset_rmm_postgres
-    restart: unless-stopped
+    container_name: asset_rmm_db
+    restart: always
     environment:
-      POSTGRES_USER: asset_rmm_user
-      POSTGRES_PASSWORD: change_me_secure
       POSTGRES_DB: asset_rmm
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: StrongPassword123
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
 
+  # -------------------------
+  # Backend (FastAPI)
+  # -------------------------
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
     container_name: asset_rmm_backend
-    depends_on:
-      - postgres
-    environment:
-      DATABASE_URL: postgresql+psycopg2://asset_rmm_user:change_me_secure@postgres:5432/asset_rmm
-      SECRET_KEY: a_very_long_random_secret_here
-      ALGORITHM: HS256
-      ACCESS_TOKEN_EXPIRE_MINUTES: 480
-      OTP_EXPIRE_SECONDS: 600
-      NEXTAUTH_URL: https://asset-mgmt.sgtstaging.com
-      NEXT_PUBLIC_APP_URL: https://asset-mgmt.sgtstaging.com
-      CORS_ORIGINS: https://asset-mgmt.sgtstaging.com
-    ports:
-      - "8000:8000"
+    restart: always
 
+    env_file:
+      - ./backend/.env
+
+    # ✅ MOUNT .env INSIDE CONTAINER (optional but now visible)
+    volumes:
+      - ./backend/.env:/app/.env:ro
+      - ./backend/app/uploads:/app/uploads
+
+    depends_on:
+      - db
+
+    ports:
+      - "8301:8000"
+
+  # -------------------------
+  # Frontend (Next.js)
+  # -------------------------
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
     container_name: asset_rmm_frontend
+    restart: always
+
+    env_file:
+      - ./frontend/.env.local
+
+    # ✅ MOUNT .env.local INSIDE CONTAINER
+    volumes:
+      - ./frontend/.env.local:/app/.env.local:ro
+
     depends_on:
       - backend
-    environment:
-      BACKEND_API_URL: http://backend:8000
-      NEXT_PUBLIC_BACKEND_API_URL: http://backend:8000
-      NEXTAUTH_URL: https://asset-mgmt.sgtstaging.com
-      NEXT_PUBLIC_APP_URL: https://asset-mgmt.sgtstaging.com
-    ports:
-      - "80:3000"
 
+    ports:
+      - "8300:3000"
+
+# -------------------------
+# Persistent Volume
+# -------------------------
 volumes:
   postgres_data:

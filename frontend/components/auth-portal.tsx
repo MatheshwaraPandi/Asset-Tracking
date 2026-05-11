@@ -9,21 +9,6 @@ import { orgConfig } from "@/lib/org";
 
 type Mode = "employee" | "admin" | null;
 
-async function resetSessionState() {
-  await signOut({ redirect: false });
-  await fetch("/api/auth/signout", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({
-      csrfToken: "reset-session",
-      callbackUrl: "/login",
-      json: "true",
-    }),
-  }).catch(() => null);
-}
-
 export default function AuthPortal() {
   const [mode, setMode] = useState<Mode>(null);
   const [employeeLogin, setEmployeeLogin] = useState("");
@@ -43,14 +28,15 @@ export default function AuthPortal() {
     setPassword("");
   };
 
-  const loginWithEmployeePassword = async (e: React.FormEvent<HTMLFormElement>) => {
+  const loginWithEmployeePassword = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
     setError("");
     setSuccess("");
     setSigningIn(true);
 
     try {
-      await resetSessionState();
       const result = await signIn("employee-password", {
         login: employeeLogin,
         password: employeePassword,
@@ -69,14 +55,15 @@ export default function AuthPortal() {
     }
   };
 
-  const loginWithCredentials = async (e: React.FormEvent<HTMLFormElement>) => {
+  const loginWithCredentials = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
     setError("");
     setSuccess("");
     setSigningIn(true);
 
     try {
-      await resetSessionState();
       const result = await signIn("admin-credentials", {
         username,
         password,
@@ -98,6 +85,7 @@ export default function AuthPortal() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-8">
       <section className="w-full max-w-md rounded-[22px] border border-[color:var(--border)] bg-[color:var(--surface-strong)] p-6 shadow-[0_28px_100px_rgba(15,23,42,0.18)] backdrop-blur-xl">
+        {/* Header */}
         <div className="flex flex-col items-center text-center">
           {orgConfig.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -111,14 +99,18 @@ export default function AuthPortal() {
               {orgConfig.shortName}
             </div>
           )}
-          <h1 className="mt-4 text-2xl font-black tracking-tight" style={{ color: "var(--text-strong)" }}>
+
+          <h1 className="mt-4 text-2xl font-black tracking-tight">
             {orgConfig.name}
           </h1>
-          <p className="mt-2 text-sm leading-6" style={{ color: "var(--text-muted)" }}>
-            Access your employee workspace or operations console from one compact sign-in panel.
+
+          <p className="mt-2 text-sm leading-6 text-slate-500">
+            Access your employee workspace or operations console from one
+            compact sign-in panel.
           </p>
         </div>
 
+        {/* Mode selection */}
         {mode === null ? (
           <div className="mt-6 space-y-3">
             <button
@@ -133,6 +125,7 @@ export default function AuthPortal() {
               <KeyRound size={16} />
               Employee Login
             </button>
+
             <button
               type="button"
               onClick={() => {
@@ -148,40 +141,47 @@ export default function AuthPortal() {
           </div>
         ) : (
           <div className="mt-6 space-y-4">
+            {/* Header */}
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold" style={{ color: "var(--text-strong)" }}>
+                <h2 className="text-lg font-bold">
                   {mode === "employee" ? "Employee Access" : "Admin Access"}
                 </h2>
-                <p className="mt-1 text-sm" style={{ color: "var(--text-soft)" }}>
-                  {mode === "employee" ? "Review your assigned asset details and account access." : "Manage asset operations and support workflows."}
+                <p className="mt-1 text-sm text-slate-500">
+                  {mode === "employee"
+                    ? "Review your assigned asset details and account access."
+                    : "Manage asset operations and support workflows."}
                 </p>
               </div>
+
               <button
                 type="button"
                 onClick={() => {
                   setMode(null);
                   resetForms();
                 }}
-                className="rounded-full p-2 transition"
-                style={{ color: "var(--text-soft)" }}
+                className="rounded-full p-2 text-slate-500"
               >
                 <X size={18} />
               </button>
             </div>
 
-            {error ? (
-              <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-100">
+            {/* Error */}
+            {error && (
+              <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700">
                 {error}
               </div>
-            ) : null}
-            {success ? (
-              <div className="flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-100">
-                <CheckCircle size={18} className="mt-0.5 flex-shrink-0" />
+            )}
+
+            {/* Success */}
+            {success && (
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700">
+                <CheckCircle size={18} className="mt-0.5" />
                 <div>{success}</div>
               </div>
-            ) : null}
+            )}
 
+            {/* Employee form */}
             {mode === "employee" ? (
               <form onSubmit={loginWithEmployeePassword} className="space-y-4">
                 <Field
@@ -190,6 +190,7 @@ export default function AuthPortal() {
                   onChange={setEmployeeLogin}
                   placeholder="john.doe or john@company.com"
                 />
+
                 <Field
                   label="Password"
                   type="password"
@@ -197,18 +198,19 @@ export default function AuthPortal() {
                   onChange={setEmployeePassword}
                   placeholder="Enter your password"
                 />
+
                 <button
                   type="submit"
                   disabled={signingIn}
-                  className="flex w-full items-center justify-center gap-2 rounded-[16px] bg-emerald-500 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-[16px] bg-emerald-500 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
                 >
                   <LogIn size={18} />
                   {signingIn ? "Signing in..." : "Sign In"}
                 </button>
+
                 <Link
                   href="/reset-password"
-                  className="block text-center text-xs font-semibold underline underline-offset-2"
-                  style={{ color: "var(--text-soft)" }}
+                  className="block text-center text-xs font-semibold underline"
                 >
                   Forgot password? Reset here
                 </Link>
@@ -221,6 +223,7 @@ export default function AuthPortal() {
                   onChange={setUsername}
                   placeholder="admin or hradmin"
                 />
+
                 <Field
                   label="Admin Password"
                   type="password"
@@ -228,10 +231,11 @@ export default function AuthPortal() {
                   onChange={setPassword}
                   placeholder="Enter your password"
                 />
+
                 <button
                   type="submit"
                   disabled={signingIn}
-                  className="flex w-full items-center justify-center gap-2 rounded-[16px] bg-sky-500 py-3 text-sm font-bold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-[16px] bg-sky-500 py-3 text-sm font-bold text-slate-950 transition hover:bg-sky-400 disabled:opacity-60"
                 >
                   <ShieldCheck size={18} />
                   {signingIn ? "Signing in..." : "Access Console"}
@@ -245,6 +249,7 @@ export default function AuthPortal() {
   );
 }
 
+/* Input field */
 function Field({
   label,
   type = "text",
@@ -260,21 +265,17 @@ function Field({
 }) {
   return (
     <label className="block space-y-2">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--text-soft)" }}>
+      <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
         {label}
       </span>
+
       <input
         type={type}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         required
-        className="w-full rounded-[16px] border px-4 py-3 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-200"
-        style={{
-          borderColor: "var(--border)",
-          background: "var(--input-bg)",
-          color: "var(--input-text)",
-        }}
+        className="w-full rounded-[16px] border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-sky-200"
       />
     </label>
   );

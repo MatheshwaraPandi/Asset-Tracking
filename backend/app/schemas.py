@@ -316,3 +316,21 @@ class AssetTrackingOut(BaseModel):
     asset: AssetOut
     status_history: list[AssetStatusHistoryOut]
     assignment_history: list[AssetAssignmentHistoryOut]
+
+
+class AssetCreate(BaseModel):
+    employee_name: str | None = None
+    employee_id: str | None = None
+    email: str | None = None
+
+    employee_username: str | None = None
+    employee_password: str | None = None
+
+    department: str | None = None
+    location: str | None = None
+
+    laptop_no: str | None = None
+    charger_no: str | None = None
+    mouse_no: str | None = None
+    headset_no: str | None = None
+    other_devices: str | None = None

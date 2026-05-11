@@ -11,134 +11,220 @@ type BackendTokenResponse = {
   email?: string | null;
 };
 
-async function authenticateAdmin(username: string, password: string) {
-  const response = await fetch(`${getBackendBaseUrl()}/token`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({
-      username,
-      password,
-    }),
-    cache: "no-store",
-  });
+async function authenticateAdmin(
+  username: string,
+  password: string
+) {
+  try {
+    const response = await fetch(
+      `${getBackendBaseUrl()}/token`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+          username,
+          password,
+        }),
+        cache: "no-store",
+      }
+    );
 
-  if (!response.ok) {
+    if (!response.ok) {
+      return null;
+    }
+
+    return (await response.json()) as BackendTokenResponse;
+  } catch (error) {
+    console.error("Admin auth error:", error);
     return null;
   }
-
-  return (await response.json()) as BackendTokenResponse;
 }
 
-async function authenticateEmployee(login: string, password: string) {
-  const response = await fetch(`${getBackendBaseUrl()}/auth/employee-login`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ login, password }),
-    cache: "no-store",
-  });
+async function authenticateEmployee(
+  login: string,
+  password: string
+) {
+  try {
+    const response = await fetch(
+      `${getBackendBaseUrl()}/auth/employee-login`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          login,
+          password,
+        }),
+        cache: "no-store",
+      }
+    );
 
-  if (!response.ok) {
+    if (!response.ok) {
+      return null;
+    }
+
+    return (await response.json()) as BackendTokenResponse;
+  } catch (error) {
+    console.error("Employee auth error:", error);
     return null;
   }
-
-  return (await response.json()) as BackendTokenResponse;
 }
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
+
   session: {
     strategy: "jwt",
   },
+
   providers: [
     CredentialsProvider({
       id: "admin-credentials",
-      name: "Admin Credentials",
+      name: "Admin Login",
+
       credentials: {
-        username: { label: "Username", type: "text" },
-        password: { label: "Password", type: "password" },
+        username: {
+          label: "Username",
+          type: "text",
+        },
+
+        password: {
+          label: "Password",
+          type: "password",
+        },
       },
+
       async authorize(credentials) {
-        if (!credentials?.username || !credentials?.password) {
+        if (
+          !credentials?.username ||
+          !credentials?.password
+        ) {
           return null;
         }
 
-        const data = await authenticateAdmin(credentials.username, credentials.password);
+        const data = await authenticateAdmin(
+          credentials.username,
+          credentials.password
+        );
+
         if (!data) {
           return null;
         }
 
         return {
           id: credentials.username,
-          name: data.name ?? credentials.username,
-          email: data.email ?? undefined,
-          accessToken: data.access_token,
+          name:
+            data.name ??
+            credentials.username,
+          email:
+            data.email ?? undefined,
+          accessToken:
+            data.access_token,
           role: data.role,
         };
       },
     }),
+
     CredentialsProvider({
       id: "employee-password",
-      name: "Employee Username or Email Password",
+      name: "Employee Login",
+
       credentials: {
-        login: { label: "Username or Email", type: "text" },
-        password: { label: "Password", type: "password" },
+        login: {
+          label: "Username or Email",
+          type: "text",
+        },
+
+        password: {
+          label: "Password",
+          type: "password",
+        },
       },
+
       async authorize(credentials) {
-        if (!credentials?.login || !credentials?.password) {
+        if (
+          !credentials?.login ||
+          !credentials?.password
+        ) {
           return null;
         }
 
-        const data = await authenticateEmployee(credentials.login, credentials.password);
+        const data =
+          await authenticateEmployee(
+            credentials.login,
+            credentials.password
+          );
+
         if (!data) {
           return null;
         }
 
         return {
-          id: data.email ?? credentials.login,
-          name: data.name ?? data.email ?? credentials.login,
-          email: data.email ?? undefined,
-          accessToken: data.access_token,
+          id:
+            data.email ??
+            credentials.login,
+
+          name:
+            data.name ??
+            credentials.login,
+
+          email:
+            data.email ?? undefined,
+
+          accessToken:
+            data.access_token,
+
           role: data.role,
         };
       },
     }),
   ],
+
   callbacks: {
     async jwt({ token, user }) {
-      if (user?.accessToken) {
-        token.accessToken = user.accessToken;
-      }
-      if (user?.role) {
+      if (user) {
+        token.accessToken =
+          user.accessToken;
+
         token.role = user.role;
+
+        token.email =
+          user.email ?? undefined;
+
+        token.name =
+          user.name ?? undefined;
       }
-      if (user?.email) {
-        token.email = user.email;
-      }
-      if (user?.name) {
-        token.name = user.name;
-      }
+
       return token;
     },
+
     async session({ session, token }) {
-      if (token.accessToken) {
-        session.accessToken = token.accessToken;
+      session.accessToken =
+        token.accessToken as string;
+
+      session.role =
+        token.role as string;
+
+      if (session.user) {
+        session.user.email =
+          (token.email as
+            | string
+            | undefined) ?? undefined;
+
+        session.user.name =
+          (token.name as
+            | string
+            | undefined) ?? undefined;
       }
-      if (token.role) {
-        session.role = token.role as string;
-      }
-      if (token.email && session.user) {
-        session.user.email = token.email as string;
-      }
-      if (token.name && session.user) {
-        session.user.name = token.name as string;
-      }
+
       return session;
     },
   },
+
   pages: {
     signIn: "/login",
   },

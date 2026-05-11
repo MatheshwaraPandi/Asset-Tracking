@@ -55,6 +55,7 @@ export type Asset = {
   assignment_status_date?: string | null;
   assignment_status_last_updated_at?: string | null;
   assignment_status_last_updated_by?: string | null;
+  assignment_date?: string | null;
   last_updated?: string | null;
 };
 
