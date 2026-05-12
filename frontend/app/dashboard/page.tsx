@@ -9,7 +9,7 @@ import SidebarNavigation from "@/components/sidebar-navigation";
 import { authOptions } from "@/lib/auth";
 import { getBackendBaseUrl } from "@/lib/backend-url";
 import type { Asset } from "@/lib/asset";
-import { formatValue, getAssetDisplayName } from "@/lib/asset";
+import { formatValue, getAssetDisplayName, isInServiceStatus } from "@/lib/asset";
 import { orgConfig } from "@/lib/org";
 
 async function getAssets(accessToken: string): Promise<Asset[]> {
@@ -36,9 +36,7 @@ export default async function Dashboard() {
   const assets = await getAssets(session.accessToken);
   const isEmployee = session.role === "employee";
   const displayName = session.user?.name || session.user?.email || "Operator";
-  const inService = assets.filter((asset) =>
-    ["Repair Requested", "Handed Over", "In Service Center"].includes(asset.service_status ?? "")
-  ).length;
+  const inService = assets.filter((asset) => isInServiceStatus(asset.service_status)).length;
   const invoices = assets.filter((asset) => asset.service_invoice_path).length;
 
   return (
@@ -63,32 +61,6 @@ export default async function Dashboard() {
                     ? "View your assigned systems, update your visible asset details, and manage account access."
                     : "Unified view of organization assets, repair activity, device tracking, and employee operations."}
                 </p>
-              </div>
-              <div className="flex gap-3">
-                {isEmployee ? null : (
-                  <>
-                    <Link
-                      href="/tracking"
-                      className="rounded-full border px-5 py-3 text-sm font-bold transition hover:bg-slate-900/5 dark:hover:bg-white/10"
-                      style={{ borderColor: "var(--border)", color: "var(--text-strong)", background: "var(--panel-muted)" }}
-                    >
-                      Service Tracking Dashboard
-                    </Link>
-                    <Link
-                      href="/device-dashboard"
-                      className="rounded-full border px-5 py-3 text-sm font-bold transition hover:bg-slate-900/5 dark:hover:bg-white/10"
-                      style={{ borderColor: "var(--border)", color: "var(--text-strong)", background: "var(--panel-muted)" }}
-                    >
-                      Device Inventory Dashboard
-                    </Link>
-                    <Link
-                      href="/admin"
-                      className="rounded-full bg-sky-600 px-5 py-3 text-sm font-bold text-white hover:bg-sky-500"
-                    >
-                      Asset Management Dashboard
-                    </Link>
-                  </>
-                )}
               </div>
             </div>
             <div className="mt-6 grid gap-4 md:grid-cols-4">

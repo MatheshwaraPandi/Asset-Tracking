@@ -3,9 +3,9 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { authOptions } from "@/lib/auth";
-import { getBackendBaseUrl } from "@/lib/backend-url";
+import { getBackendBaseUrl, getBackendOrigin } from "@/lib/backend-url";
 import type { Asset } from "@/lib/asset";
-import { formatValue, getAssetDisplayName } from "@/lib/asset";
+import { formatValue, getAssetDisplayName, getServiceStatusLabel } from "@/lib/asset";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -29,7 +29,7 @@ async function getAsset(id: string, accessToken: string): Promise<Asset | null> 
 function imgUrl(path: string | null | undefined) {
   if (!path) return null;
   if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  return `${getBackendBaseUrl()}${path}`;
+  return `${getBackendOrigin()}${path}`;
 }
 
 export default async function AssetPage(props: PageProps) {
@@ -115,7 +115,7 @@ export default async function AssetPage(props: PageProps) {
 
         <AccordionSection title="Service Tracking" subtitle="Repair and invoice information" defaultOpen={false}>
           <div className="grid gap-4 text-sm text-slate-200 md:grid-cols-2">
-            <AssetField label="Status" value={asset.service_status} />
+            <AssetField label="Status" value={asset.service_status ? getServiceStatusLabel(asset.service_status) : null} />
             <AssetField label="Vendor" value={asset.service_vendor} />
             <AssetField label="Handover Date" value={asset.service_handover_date} />
             <AssetField label="Return Date" value={asset.service_return_date} />
@@ -173,7 +173,7 @@ function ImagePreview({ title, src }: { title: string; src: string | null }) {
       <div className="text-sm text-slate-400">{title}</div>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img alt={title} src={src} className="mt-3 h-64 w-full rounded-3xl object-cover" />
+        <img alt={title} src={src} className="mt-3 h-64 w-full rounded-3xl bg-slate-900/60 object-contain" />
       ) : (
         <div className="mt-3 flex h-64 items-center justify-center rounded-3xl border border-dashed border-white/10 bg-slate-900/60 text-sm text-slate-500">
           Not uploaded
@@ -182,4 +182,3 @@ function ImagePreview({ title, src }: { title: string; src: string | null }) {
     </div>
   );
 }
-

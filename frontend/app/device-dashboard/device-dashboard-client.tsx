@@ -1,11 +1,9 @@
 "use client";
 
 import axios from "axios";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft,
   Box,
   BookOpen,
   Edit3,
@@ -34,7 +32,6 @@ type ComponentForm = {
   color: string;
   status: string;
   assigned_to: string;
-  location: string;
   notes: string;
 };
 
@@ -49,7 +46,6 @@ const emptyComponentForm: ComponentForm = {
   color: "",
   status: "In Use",
   assigned_to: "",
-  location: "",
   notes: "",
 };
 
@@ -165,7 +161,6 @@ export default function DeviceDashboardClient({
       color: component.color ?? "",
       status: component.status ?? "In Use",
       assigned_to: component.assigned_to ?? "",
-      location: component.location ?? "",
       notes: component.notes ?? "",
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -219,35 +214,20 @@ export default function DeviceDashboardClient({
   };
 
   return (
-    <main className="min-h-screen bg-transparent px-4 py-8 text-white">
+    <main className="min-h-screen bg-transparent px-4 py-8" style={{ color: "var(--text-strong)" }}>
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="rounded-[32px] border border-white/10 bg-white/5 p-8 backdrop-blur">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-emerald-200">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em]" style={{ color: "var(--text-soft)" }}>
                 {orgConfig.name}
               </p>
               <h1 className="mt-2 text-4xl font-black">Device Operations Workspace</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">
+              <p className="mt-3 max-w-3xl text-sm leading-6" style={{ color: "var(--text-muted)" }}>
                 Manage hardware component records with a cleaner operations workspace for inventory, replacements, and device history.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-bold text-white hover:bg-white/10"
-              >
-                <ArrowLeft size={16} />
-                Back to Dashboard
-              </Link>
-              <Link
-                href="/tracking"
-                className="inline-flex items-center gap-2 rounded-full bg-sky-600 px-5 py-3 text-sm font-bold text-white hover:bg-sky-500"
-              >
-                <Box size={16} />
-                Tracking Center
-              </Link>
-            </div>
+            <div className="flex flex-wrap gap-3" />
           </div>
         </section>
 
@@ -346,7 +326,6 @@ export default function DeviceDashboardClient({
                       <th className="border-b border-white/10 px-4 py-3">Color</th>
                       <th className="border-b border-white/10 px-4 py-3">Status</th>
                       <th className="border-b border-white/10 px-4 py-3">Assigned To</th>
-                      <th className="border-b border-white/10 px-4 py-3">Location</th>
                       <th className="border-b border-white/10 px-4 py-3">Notes</th>
                       <th className="border-b border-white/10 px-4 py-3">Actions</th>
                     </tr>
@@ -354,19 +333,26 @@ export default function DeviceDashboardClient({
                   <tbody>
                     {loadingComponents ? (
                       <tr>
-                        <td colSpan={10} className="px-4 py-6 text-center text-slate-400">
+                        <td colSpan={9} className="px-4 py-6 text-center text-slate-400">
                           Loading device components...
                         </td>
                       </tr>
                     ) : components.length === 0 ? (
                       <tr>
-                        <td colSpan={10} className="px-4 py-6 text-center text-slate-400">
+                        <td colSpan={9} className="px-4 py-6 text-center text-slate-400">
                           No device components created for this asset.
                         </td>
                       </tr>
                     ) : (
-                      components.map((component) => (
-                        <tr key={component.id} className="border-t border-white/10">
+                      components.map((component, index) => (
+                        <tr
+                          key={
+                            component.id !== null && component.id !== undefined
+                              ? `component-${component.id}`
+                              : `component-${component.component_type}-${component.identifier ?? "unknown"}-${index}`
+                          }
+                          className="border-t border-white/10"
+                        >
                           <td className="px-4 py-3 text-white">{component.component_type}</td>
                           <td className="px-4 py-3 text-slate-300">{formatValue(component.identifier)}</td>
                           <td className="px-4 py-3 text-slate-300">{formatValue(component.brand)}</td>
@@ -374,7 +360,6 @@ export default function DeviceDashboardClient({
                           <td className="px-4 py-3 text-slate-300">{formatValue(component.color)}</td>
                           <td className="px-4 py-3 text-slate-300">{formatValue(component.status)}</td>
                           <td className="px-4 py-3 text-slate-300">{formatValue(component.assigned_to)}</td>
-                          <td className="px-4 py-3 text-slate-300">{formatValue(component.location)}</td>
                           <td className="px-4 py-3 text-slate-300">{formatValue(component.notes)}</td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-2">
@@ -488,15 +473,6 @@ export default function DeviceDashboardClient({
                     editingComponent
                       ? setEditForm((current) => ({ ...current, assigned_to: value }))
                       : setComponentForm((current) => ({ ...current, assigned_to: value }))
-                  }
-                />
-                <TextField
-                  label="Location"
-                  value={editingComponent ? editForm.location : componentForm.location}
-                  onChange={(value) =>
-                    editingComponent
-                      ? setEditForm((current) => ({ ...current, location: value }))
-                      : setComponentForm((current) => ({ ...current, location: value }))
                   }
                 />
                 <TextField

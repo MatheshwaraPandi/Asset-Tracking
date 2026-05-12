@@ -1,8 +1,8 @@
 import AccordionSection from "@/components/accordion-section";
 
-import { getBackendBaseUrl } from "@/lib/backend-url";
+import { getBackendBaseUrl, getBackendOrigin } from "@/lib/backend-url";
 import type { Asset } from "@/lib/asset";
-import { formatValue, getAssetDisplayName } from "@/lib/asset";
+import { formatValue, getAssetDisplayName, getServiceStatusLabel } from "@/lib/asset";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -23,7 +23,7 @@ async function getAsset(id: string): Promise<Asset | null> {
 function imgUrl(path: string | null | undefined) {
   if (!path) return null;
   if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  return `${getBackendBaseUrl()}${path}`;
+  return `${getBackendOrigin()}${path}`;
 }
 
 export default async function PublicAssetPage(props: PageProps) {
@@ -96,7 +96,7 @@ export default async function PublicAssetPage(props: PageProps) {
 
         <AccordionSection title="Service Tracking" subtitle="Repair and invoice information" defaultOpen={false}>
           <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
-            <MobileAssetField label="Status" value={asset.service_status} />
+            <MobileAssetField label="Status" value={asset.service_status ? getServiceStatusLabel(asset.service_status) : null} />
             <MobileAssetField label="Vendor" value={asset.service_vendor} />
             <MobileAssetField label="Handover Date" value={asset.service_handover_date} />
             <MobileAssetField label="Return Date" value={asset.service_return_date} />
@@ -162,7 +162,7 @@ function PublicImagePreview({ title, src }: { title: string; src: string | null 
         <img
           alt={title}
           src={src}
-          className="mt-3 w-full rounded-2xl object-cover shadow-lg max-h-96 sm:max-h-80"
+          className="mt-3 w-full rounded-2xl bg-slate-900/40 object-contain shadow-lg max-h-96 sm:max-h-80"
         />
       ) : (
         <div className="mt-3 flex h-40 sm:h-64 items-center justify-center rounded-2xl border border-dashed border-white/20 bg-slate-900/40 text-xs sm:text-sm text-slate-400 font-semibold">

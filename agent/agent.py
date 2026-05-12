@@ -19,7 +19,10 @@ import wmi
 DEFAULT_RETRY_SECONDS = int(os.getenv("RMM_AGENT_RETRY_SECONDS", "30"))
 DEFAULT_MAX_RETRIES = int(os.getenv("RMM_AGENT_MAX_RETRIES", "5"))
 LOG_FILE = os.path.join(os.getenv("TEMP", os.getcwd()), "asset_agent.log")
-DEFAULT_EMBEDDED_SERVER_URL = os.getenv("RMM_AGENT_FALLBACK_URL", "http://192.168.1.3:8000").rstrip("/")
+DEFAULT_EMBEDDED_SERVER_URL = os.getenv(
+    "RMM_AGENT_FALLBACK_URL",
+    "https://asset-mgmt.sgtstaging.com",
+).rstrip("/")
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 
 

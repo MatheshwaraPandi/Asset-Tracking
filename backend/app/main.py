@@ -477,6 +477,26 @@ def api_root():
 
 
 # ==================================================
+# AGENT REGISTER (NO LOGIN)
+# ==================================================
+
+@app.post(
+    "/register-asset",
+    response_model=schemas.AssetOut,
+)
+def register_asset(payload: schemas.AssetCreate, db: Session = Depends(get_db)):
+    return crud.create_or_update_asset(db, payload)
+
+
+@app.post(
+    "/api/register-asset",
+    response_model=schemas.AssetOut,
+)
+def register_asset_api(payload: schemas.AssetCreate, db: Session = Depends(get_db)):
+    return crud.create_or_update_asset(db, payload)
+
+
+# ==================================================
 # ADMIN LOGIN
 # ==================================================
 
@@ -815,7 +835,10 @@ def get_asset_credentials(
 # TRACKING
 # ==================================================
 
-@app.get("/api/assets/{asset_id}/tracking")
+@app.get(
+    "/api/assets/{asset_id}/tracking",
+    response_model=schemas.AssetTrackingOut,
+)
 def get_asset_tracking(
     asset_id: int,
     db: Session = Depends(get_db),
@@ -839,29 +862,13 @@ def get_asset_tracking(
             detail="Asset not found",
         )
 
+    status_history = crud.get_asset_status_history(db, asset_id=asset_id)
+    assignment_history = crud.get_asset_assignment_history(db, asset_id=asset_id)
+
     return {
-        "asset_id": asset.id,
-        "asset_status": getattr(
-            asset,
-            "asset_status",
-            "active",
-        ),
-        "service_status": getattr(
-            asset,
-            "service_status",
-            "none",
-        ),
-        "employee_name": getattr(
-            asset,
-            "employee_name",
-            None,
-        ),
-        "asset_name": getattr(
-            asset,
-            "asset_name",
-            None,
-        ),
-        "updated_at": datetime.utcnow(),
+        "asset": asset,
+        "status_history": status_history,
+        "assignment_history": assignment_history,
     }
 
 

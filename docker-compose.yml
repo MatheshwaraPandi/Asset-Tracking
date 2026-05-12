@@ -29,6 +29,10 @@ services:
     env_file:
       - ./backend/.env
 
+    environment:
+      # Ensure the backend container connects to the Compose Postgres service
+      DATABASE_URL: postgresql+psycopg2://postgres:StrongPassword123@db:5432/asset_rmm
+
     # ✅ MOUNT .env INSIDE CONTAINER (optional but now visible)
     volumes:
       - ./backend/.env:/app/.env:ro

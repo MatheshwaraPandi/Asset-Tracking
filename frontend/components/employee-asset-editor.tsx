@@ -4,7 +4,7 @@ import axios from "axios";
 import { Edit3, Eye, EyeOff, FileText, KeyRound, MonitorSmartphone, Save, Upload, UserRound, Wrench } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { getBackendBaseUrl } from "@/lib/backend-url";
+import { getBackendOrigin, getBackendBaseUrl } from "@/lib/backend-url";
 import type { Asset } from "@/lib/asset";
 import { formatValue, getAssetDisplayName } from "@/lib/asset";
 
@@ -37,7 +37,7 @@ function getSelfServiceForm(asset: Asset): SelfServiceForm {
 function getImageUrl(path?: string | null) {
   if (!path) return null;
   if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  return `${getBackendBaseUrl()}${path}`;
+  return `${getBackendOrigin()}${path}`;
 }
 
 export default function EmployeeAssetEditor({

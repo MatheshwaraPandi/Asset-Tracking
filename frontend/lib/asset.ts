@@ -186,6 +186,40 @@ export function formatValue(value?: string | number | null) {
   return value;
 }
 
+export const SERVICE_STATUS = {
+  IN_USE: "In Use",
+  REPAIR_REQUESTED: "Repair Requested",
+  HANDED_OVER: "Handed Over",
+  IN_SERVICE_CENTER: "In Service Center",
+  READY_FOR_RETURN: "Ready for Return",
+  RETURNED: "Returned",
+} as const;
+
+export const SERVICE_STATUS_LABELS: Record<string, string> = {
+  [SERVICE_STATUS.IN_USE]: "In use",
+  [SERVICE_STATUS.REPAIR_REQUESTED]: "Repair requested",
+  [SERVICE_STATUS.HANDED_OVER]: "Handed over to service center",
+  [SERVICE_STATUS.IN_SERVICE_CENTER]: "At service center",
+  [SERVICE_STATUS.READY_FOR_RETURN]: "Ready for return",
+  [SERVICE_STATUS.RETURNED]: "Returned to employee",
+};
+
+export const SERVICE_STATUS_OPTIONS = Object.values(SERVICE_STATUS);
+
+export function getServiceStatusLabel(status?: string | null) {
+  if (!status) return "-";
+  return SERVICE_STATUS_LABELS[status] ?? status;
+}
+
+export function isInServiceStatus(status?: string | null) {
+  return (
+    status === SERVICE_STATUS.REPAIR_REQUESTED ||
+    status === SERVICE_STATUS.HANDED_OVER ||
+    status === SERVICE_STATUS.IN_SERVICE_CENTER ||
+    status === SERVICE_STATUS.READY_FOR_RETURN
+  );
+}
+
 export function getAssetDisplayName(asset: Partial<Asset>) {
   return (
     asset.employee_name ||

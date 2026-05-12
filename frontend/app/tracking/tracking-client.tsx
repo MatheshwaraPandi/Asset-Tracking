@@ -1,13 +1,12 @@
 "use client";
 
 import axios from "axios";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRightLeft, BookOpen, Boxes, CalendarClock, History, RefreshCw, Save, Search } from "lucide-react";
+import { ArrowRightLeft, Boxes, CalendarClock, History, RefreshCw, Save, Search } from "lucide-react";
 
 import { getBackendBaseUrl } from "@/lib/backend-url";
-import type { Asset, AssetTracking, AssetComponent } from "@/lib/asset";
+import type { Asset, AssetTracking } from "@/lib/asset";
 import { formatValue, getAssetDisplayName } from "@/lib/asset";
 import { orgConfig } from "@/lib/org";
 
@@ -38,10 +37,6 @@ export default function TrackingClient({
   const [assetStatusDate, setAssetStatusDate] = useState("");
   const [assignmentStatus, setAssignmentStatus] = useState("Assigned");
   const [assignmentStatusDate, setAssignmentStatusDate] = useState("");
-  const [components, setComponents] = useState<AssetComponent[]>([]);
-  const [loadingComponents, setLoadingComponents] = useState(false);
-  const [componentStatus, setComponentStatus] = useState<Record<number, string>>({});
-  const [savingComponent, setSavingComponent] = useState<number | null>(null);
 
   const fetchAssets = async () => {
     setLoadingAssets(true);
@@ -106,67 +101,6 @@ export default function TrackingClient({
     }
   };
 
-  const fetchComponents = async (assetId: number) => {
-    setLoadingComponents(true);
-    setError("");
-    try {
-      const res = await axios.get<AssetComponent[]>(`${getBackendBaseUrl()}/assets/${assetId}/components`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      setComponents(res.data);
-      setComponentStatus(
-        res.data.reduce((acc, component) => {
-          acc[component.id] = component.status ?? "In Use";
-          return acc;
-        }, {} as Record<number, string>)
-      );
-    } catch (err) {
-      console.error("Failed to load components:", err);
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 401) {
-          setError("Authentication failed. Please log in again.");
-        } else if (err.response?.status === 403) {
-          setError("Access denied. Insufficient permissions.");
-        } else if (err.response?.status === 404) {
-          setError("Asset components not found.");
-        } else if ((err.response?.status ?? 0) >= 500) {
-          setError("Server error. Please try again later.");
-        } else {
-          setError(`Failed to load components: ${err.response?.data?.detail || err.message}`);
-        }
-      } else {
-        setError("Network error. Please check your connection.");
-      }
-    } finally {
-      setLoadingComponents(false);
-    }
-  };
-
-  const saveComponentStatus = async (componentId: number) => {
-    const status = componentStatus[componentId];
-    if (!status) return;
-    setSavingComponent(componentId);
-    setError("");
-    setSuccess("");
-    try {
-      const res = await axios.put<AssetComponent>(
-        `${getBackendBaseUrl()}/components/${componentId}`,
-        { status },
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      setComponents((current) =>
-        current.map((component) =>
-          component.id === componentId ? { ...component, status: res.data.status ?? component.status } : component
-        )
-      );
-      setSuccess("Component status updated.");
-    } catch {
-      setError("Failed to save component status.");
-    } finally {
-      setSavingComponent(null);
-    }
-  };
-
   useEffect(() => {
     fetchAssets();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -175,7 +109,6 @@ export default function TrackingClient({
   useEffect(() => {
     if (selectedId) {
       fetchTracking(selectedId);
-      fetchComponents(selectedId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
@@ -242,46 +175,26 @@ export default function TrackingClient({
   const selectedAsset = tracking?.asset ?? assets.find((asset) => asset.id === selectedId) ?? null;
 
   return (
-    <main className="min-h-screen bg-transparent px-4 py-8 text-white relative">
+    <main className="min-h-screen bg-transparent px-4 py-8 relative" style={{ color: "var(--text-strong)" }}>
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="rounded-[32px] border border-white/10 bg-white/5 p-8 shadow-[0_30px_120px_rgba(2,6,23,0.45)] backdrop-blur">
-          <p className="text-xs font-semibold uppercase tracking-[0.32em] text-emerald-200">
+          <p className="text-xs font-semibold uppercase tracking-[0.32em]" style={{ color: "var(--text-soft)" }}>
             {orgConfig.name}
           </p>
           <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h1 className="text-4xl font-black">Asset Tracking Center</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">
+              <p className="mt-3 max-w-3xl text-sm leading-6" style={{ color: "var(--text-muted)" }}>
                 Track current asset status, assignment state, reassignment events, and the latest
                 dates in one dedicated workspace for HR and IT operations.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-bold text-white hover:bg-white/10"
-              >
-                <ArrowLeft size={16} />
-                Dashboard
-              </Link>
-              <Link
-                href="/device-dashboard"
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-bold text-white hover:bg-white/10"
-              >
-                <BookOpen size={16} />
-                Device Dashboard
-              </Link>
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-2 rounded-full bg-sky-600 px-5 py-3 text-sm font-bold text-white hover:bg-sky-500"
-              >
-                <Boxes size={16} />
-                Operations Console
-              </Link>
               <button
                 onClick={fetchAssets}
                 disabled={loadingAssets}
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-bold disabled:opacity-50"
+                style={{ borderColor: "var(--border)", background: "var(--panel-muted)", color: "var(--text-strong)" }}
               >
                 <RefreshCw size={16} className={loadingAssets ? "animate-spin" : ""} />
                 {loadingAssets ? "Refreshing..." : "Refresh"}
@@ -468,90 +381,6 @@ export default function TrackingClient({
                   </section>
                 </div>
 
-                <section className="rounded-[28px] border border-white/10 bg-white/5 p-6">
-                  <div className="flex items-center gap-2">
-                    <Boxes size={18} className="text-cyan-300" />
-                    <h3 className="text-xl font-black">Device Component Tracking</h3>
-                  </div>
-                  <p className="mt-3 text-sm text-slate-300">
-                    Each hardware component is tracked individually. Update status for each device type and keep a clear audit trail for spares or discarded equipment.
-                  </p>
-                  <div className="mt-5 overflow-x-auto">
-                    <table className="min-w-full border-separate border-spacing-0 text-left text-sm">
-                      <thead>
-                        <tr className="bg-slate-900/80 text-slate-300">
-                          <th className="border-b border-white/10 px-4 py-3">Component</th>
-                          <th className="border-b border-white/10 px-4 py-3">Identifier</th>
-                          <th className="border-b border-white/10 px-4 py-3">Brand</th>
-                          <th className="border-b border-white/10 px-4 py-3">Model</th>
-                          <th className="border-b border-white/10 px-4 py-3">Color</th>
-                          <th className="border-b border-white/10 px-4 py-3">Status</th>
-                          <th className="border-b border-white/10 px-4 py-3">Assigned To</th>
-                          <th className="border-b border-white/10 px-4 py-3">Location</th>
-                          <th className="border-b border-white/10 px-4 py-3">Notes</th>
-                          <th className="border-b border-white/10 px-4 py-3">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {loadingComponents ? (
-                          <tr>
-                            <td colSpan={10} className="px-4 py-6 text-center text-slate-400">
-                              Loading device tracking details...
-                            </td>
-                          </tr>
-                        ) : components.length === 0 ? (
-                          <tr>
-                            <td colSpan={10} className="px-4 py-6 text-center text-slate-400">
-                              No component records found for this asset.
-                            </td>
-                          </tr>
-                        ) : (
-                          components.map((component) => (
-                            <tr key={component.id} className="border-t border-white/10">
-                              <td className="px-4 py-3 text-white">{component.component_type}</td>
-                              <td className="px-4 py-3 text-slate-300">{formatValue(component.identifier)}</td>
-                              <td className="px-4 py-3 text-slate-300">{formatValue(component.brand)}</td>
-                              <td className="px-4 py-3 text-slate-300">{formatValue(component.model)}</td>
-                              <td className="px-4 py-3 text-slate-300">{formatValue(component.color)}</td>
-                              <td className="px-4 py-3 text-slate-300">
-                                <select
-                                  value={componentStatus[component.id] ?? component.status ?? "In Use"}
-                                  onChange={(e) =>
-                                    setComponentStatus((current) => ({
-                                      ...current,
-                                      [component.id]: e.target.value,
-                                    }))
-                                  }
-                                  className="w-full rounded-2xl border border-white/10 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
-                                >
-                                  {assetStatusOptions.map((option) => (
-                                    <option key={option} value={option}>
-                                      {option}
-                                    </option>
-                                  ))}
-                                </select>
-                              </td>
-                              <td className="px-4 py-3 text-slate-300">{formatValue(component.assigned_to)}</td>
-                              <td className="px-4 py-3 text-slate-300">{formatValue(component.location)}</td>
-                              <td className="px-4 py-3 text-slate-300">{formatValue(component.notes)}</td>
-                              <td className="px-4 py-3">
-                                <button
-                                  type="button"
-                                  onClick={() => saveComponentStatus(component.id)}
-                                  disabled={savingComponent === component.id}
-                                  className="inline-flex items-center justify-center rounded-2xl bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-60"
-                                >
-                                  {savingComponent === component.id ? "Saving..." : "Save"}
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
                 <div className="grid gap-6 2xl:grid-cols-2">
                   <HistoryCard
                     title="Asset Status History"
@@ -650,8 +479,11 @@ function HistoryCard({
             {emptyText}
           </div>
         ) : (
-          items.map((item) => (
-            <div key={item.id} className="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
+          items.map((item, index) => (
+            <div
+              key={item.id !== null && item.id !== undefined ? `history-${item.id}` : `history-${index}`}
+              className="rounded-2xl border border-white/10 bg-slate-950/50 p-4"
+            >
               <div className="flex items-center justify-between gap-3">
                 <div className="text-sm font-bold text-white">{item.title}</div>
                 <div className="text-xs text-slate-400">{item.meta}</div>

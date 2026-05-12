@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Building2, Box, Cpu, Download, Eye, EyeOff, FileText, KeyRound, Plus, RefreshCw, Save, ShieldCheck, Trash2, Upload, UserCog, Wrench } from "lucide-react";
 
-import { getBackendBaseUrl } from "@/lib/backend-url";
+import { getBackendBaseUrl, getBackendOrigin } from "@/lib/backend-url";
 import {
   Asset,
   AssignmentForm,
@@ -16,10 +16,12 @@ import {
   emptyForm,
   emptyServiceForm,
   formatValue,
+  getServiceStatusLabel,
   getAssetDisplayName,
   getAssignmentForm,
   getAssetPublicUrl,
   getServiceForm,
+  SERVICE_STATUS_OPTIONS,
 } from "@/lib/asset";
 import { orgConfig } from "@/lib/org";
 import EmployeeGroupedInventory from "@/components/employee-grouped-inventory";
@@ -42,14 +44,7 @@ type CredentialInfo = {
   password_configured: boolean;
 };
 
-const serviceStatuses = [
-  "In Use",
-  "Repair Requested",
-  "Handed Over",
-  "In Service Center",
-  "Ready for Return",
-  "Returned",
-];
+const serviceStatuses = SERVICE_STATUS_OPTIONS;
 
 function escapeHtml(value: string) {
   return value
@@ -334,7 +329,7 @@ export default function AdminClient({
   const imageUrl = (path?: string | null) => {
     if (!path) return null;
     if (path.startsWith("http://") || path.startsWith("https://")) return path;
-    return `${getBackendBaseUrl()}${path}`;
+    return `${getBackendOrigin()}${path}`;
   };
 
   const saveAssignment = async () => {
@@ -611,7 +606,7 @@ export default function AdminClient({
   };
 
   return (
-    <main className="min-h-screen bg-transparent px-4 py-8 text-white">
+    <main className="min-h-screen bg-transparent px-4 py-8" style={{ color: "var(--text-strong)" }}>
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="overflow-hidden rounded-[32px] border border-white/10 bg-white/5 shadow-[0_30px_120px_rgba(2,6,23,0.45)] backdrop-blur">
           <div className="grid gap-6 px-6 py-8 lg:grid-cols-[1.4fr,0.8fr] lg:px-8">
@@ -642,15 +637,6 @@ export default function AdminClient({
               <StatCard icon={<UserCog size={18} />} label="Assigned Users" value={stats.assigned} />
               <StatCard icon={<Wrench size={18} />} label="In Service" value={stats.inService} />
               <StatCard icon={<FileText size={18} />} label="Invoices" value={stats.invoices} />
-            </div>
-            <div className="mt-4 px-6 lg:px-8">
-              <Link
-                href="/device-dashboard"
-                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-slate-900/80 px-4 py-3 text-sm font-semibold text-white hover:bg-white/10"
-              >
-                <Box size={16} />
-                Device Dashboard
-              </Link>
             </div>
           </div>
         </section>
@@ -900,7 +886,6 @@ export default function AdminClient({
                           <Field label="Email" value={form.email} onChange={(value) => setForm({ ...form, email: value })} disabled={!canEditAssignment} />
                           <Field label="Laptop Username" value={form.laptop_username} onChange={(value) => setForm({ ...form, laptop_username: value })} disabled={!canEditAssignment} />
                           <Field label="Department" value={form.department} onChange={(value) => setForm({ ...form, department: value })} disabled={!canEditAssignment} />
-                          <Field label="Location" value={form.location} onChange={(value) => setForm({ ...form, location: value })} disabled={!canEditAssignment} />
                           <Field label="Laptop No" value={form.laptop_no} onChange={(value) => setForm({ ...form, laptop_no: value })} disabled={!canEditAssignment} />
                           <Field label="Charger No" value={form.charger_no} onChange={(value) => setForm({ ...form, charger_no: value })} disabled={!canEditAssignment} />
                           <Field label="Mouse No" value={form.mouse_no} onChange={(value) => setForm({ ...form, mouse_no: value })} disabled={!canEditAssignment} />
@@ -1224,7 +1209,7 @@ function ServiceBadge({ status }: { status?: string | null }) {
         : "bg-amber-500/15 text-amber-200 border-amber-400/30";
   return (
     <div className={`rounded-full border px-3 py-1 text-xs font-semibold ${className}`}>
-      {current}
+      {getServiceStatusLabel(current)}
     </div>
   );
 }
