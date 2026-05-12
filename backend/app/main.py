@@ -484,7 +484,7 @@ def api_root():
     "/register-asset",
     response_model=schemas.AssetOut,
 )
-def register_asset(payload: schemas.AssetCreate, db: Session = Depends(get_db)):
+def register_asset(payload: schemas.AgentAssetCreate, db: Session = Depends(get_db)):
     return crud.create_or_update_asset(db, payload)
 
 
@@ -492,7 +492,7 @@ def register_asset(payload: schemas.AssetCreate, db: Session = Depends(get_db)):
     "/api/register-asset",
     response_model=schemas.AssetOut,
 )
-def register_asset_api(payload: schemas.AssetCreate, db: Session = Depends(get_db)):
+def register_asset_api(payload: schemas.AgentAssetCreate, db: Session = Depends(get_db)):
     return crud.create_or_update_asset(db, payload)
 
 

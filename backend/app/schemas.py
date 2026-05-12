@@ -4,7 +4,7 @@ from typing import Optional
 from pydantic import BaseModel
 
 
-class AssetCreate(BaseModel):
+class AgentAssetCreate(BaseModel):
     employee_name: Optional[str] = None
     employee_id: Optional[str] = None
 

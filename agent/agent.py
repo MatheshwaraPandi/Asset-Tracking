@@ -522,8 +522,10 @@ def post_specs(server_url: str, payload: dict | None = None) -> None:
         f"serial={payload.get('serial_number') or 'UNKNOWN'} "
         f"host={payload.get('hostname') or 'UNKNOWN'}"
     )
+    base = str(server_url or "").strip().rstrip("/")
+    api_base = base if base.endswith("/api") else f"{base}/api"
     response = requests.post(
-        f"{server_url}/register-asset",
+        f"{api_base}/register-asset",
         json=payload,
         timeout=20,
     )
@@ -570,7 +572,8 @@ def format_runtime_error(exc: Exception, server_url: str) -> str:
         return (
             "The backend URL is reachable but the registration endpoint was not found.\n\n"
             f"Configured server: {server_url}\n\n"
-            "Check that agent.env points to the API base URL, for example http://server:8000."
+            "Check that agent.env points to the site domain or API base URL, for example "
+            "https://asset-mgmt.sgtstaging.com (agent will call /api/register-asset)."
         )
 
     return (

@@ -114,7 +114,7 @@ def _create_assignment_history(
     return entry
 
 
-def create_or_update_asset(db: Session, asset: schemas.AssetCreate):
+def create_or_update_asset(db: Session, asset: schemas.AgentAssetCreate):
     data = (
         asset.model_dump(exclude_unset=True)
         if hasattr(asset, "model_dump")
