@@ -95,6 +95,30 @@ export default async function AssetPage(props: PageProps) {
               <div className="text-sm text-slate-400">Department</div>
               <div className="mt-2 text-lg font-semibold text-white">{formatValue(asset.department)}</div>
             </div>
+            <div className="rounded-3xl border border-white/10 bg-slate-950/75 p-5">
+              <div className="text-sm text-slate-400">Location</div>
+              <div className="mt-2 text-lg font-semibold text-white">{formatValue(asset.location)}</div>
+            </div>
+            <div className="rounded-3xl border border-white/10 bg-slate-950/75 p-5">
+              <div className="text-sm text-slate-400">Assignment Status</div>
+              <div className="mt-2 text-lg font-semibold text-white">{formatValue(asset.assignment_status)}</div>
+            </div>
+            <div className="rounded-3xl border border-white/10 bg-slate-950/75 p-5">
+              <div className="text-sm text-slate-400">Asset Status</div>
+              <div className="mt-2 text-lg font-semibold text-white">{formatValue(asset.asset_status)}</div>
+            </div>
+          </div>
+        </AccordionSection>
+
+        <AccordionSection title="Assigned Hardware" subtitle="Device identifiers and assigned accessories" defaultOpen={false}>
+          <div className="grid gap-4 text-sm text-slate-200 md:grid-cols-2">
+            <AssetField label="Laptop No" value={asset.laptop_no} />
+            <AssetField label="Serial Number" value={asset.serial_number} />
+            <AssetField label="Hostname" value={asset.hostname} />
+            <AssetField label="Charger No" value={asset.charger_no} />
+            <AssetField label="Mouse No" value={asset.mouse_no} />
+            <AssetField label="Headset No" value={asset.headset_no} />
+            <AssetField label="Other Devices" value={asset.other_devices} colSpan={2} />
           </div>
         </AccordionSection>
 

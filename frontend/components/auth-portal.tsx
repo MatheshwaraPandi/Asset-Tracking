@@ -38,7 +38,7 @@ export default function AuthPortal() {
 
     try {
       const result = await signIn("employee-password", {
-        login: employeeLogin,
+        login: employeeLogin.trim(),
         password: employeePassword,
         callbackUrl: "/dashboard",
         redirect: false,
@@ -65,7 +65,7 @@ export default function AuthPortal() {
 
     try {
       const result = await signIn("admin-credentials", {
-        username,
+        username: username.trim(),
         password,
         callbackUrl: "/dashboard",
         redirect: false,

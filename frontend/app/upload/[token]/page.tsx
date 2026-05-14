@@ -167,41 +167,73 @@ export default function UploadPage() {
                 <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
                   Laptop front view
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setLaptopFront(e.target.files?.[0] ?? null)}
-                />
+                <div className="grid gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setLaptopFront(e.target.files?.[0] ?? null)}
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => setLaptopFront(e.target.files?.[0] ?? null)}
+                  />
+                </div>
               </label>
               <label className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
                   Laptop rear view
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setLaptopRear(e.target.files?.[0] ?? null)}
-                />
+                <div className="grid gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setLaptopRear(e.target.files?.[0] ?? null)}
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => setLaptopRear(e.target.files?.[0] ?? null)}
+                  />
+                </div>
               </label>
               <label className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
                   Mouse image
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setMouse(e.target.files?.[0] ?? null)}
-                />
+                <div className="grid gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setMouse(e.target.files?.[0] ?? null)}
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => setMouse(e.target.files?.[0] ?? null)}
+                  />
+                </div>
               </label>
               <label className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
                   Laptop charger image
                 </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setCharger(e.target.files?.[0] ?? null)}
-                />
+                <div className="grid gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setCharger(e.target.files?.[0] ?? null)}
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => setCharger(e.target.files?.[0] ?? null)}
+                  />
+                </div>
               </label>
             </div>
 

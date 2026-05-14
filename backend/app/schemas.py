@@ -158,8 +158,9 @@ class AssetOut(BaseModel):
 
 class AssetCredentialsUpdate(BaseModel):
     employee_username: Optional[str] = None
-    password: Optional[str] = None
-
+    email: Optional[str] = None
+    laptop_username: Optional[str] = None
+    employee_password: Optional[str] = None
 
 class AssetCredentialsOut(BaseModel):
     id: int

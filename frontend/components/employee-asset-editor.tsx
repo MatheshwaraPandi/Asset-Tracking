@@ -221,6 +221,42 @@ export default function EmployeeAssetEditor({
 
       <section className="rounded-[24px] border p-5" style={{ borderColor: "var(--border)", background: "var(--panel)" }}>
         <div className="flex items-center gap-2">
+          <MonitorSmartphone size={18} style={{ color: "var(--text-soft)" }} />
+          <h4 className="text-lg font-black" style={{ color: "var(--text-strong)" }}>Assigned Asset Overview</h4>
+        </div>
+        <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>
+          Read-only snapshot of your assigned device, accessories, and service status.
+        </p>
+        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <ServiceStat label="Employee ID" value={selectedAsset.employee_id} />
+          <ServiceStat label="Department" value={selectedAsset.department} />
+          <ServiceStat label="Location" value={selectedAsset.location} />
+          <ServiceStat label="Assignment Status" value={selectedAsset.assignment_status} />
+          <ServiceStat label="Asset Status" value={selectedAsset.asset_status} />
+          <ServiceStat label="Laptop No" value={selectedAsset.laptop_no} />
+          <ServiceStat label="Serial" value={selectedAsset.serial_number} />
+          <ServiceStat label="Hostname" value={selectedAsset.hostname} />
+        </div>
+        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <ServiceStat label="Charger No" value={selectedAsset.charger_no} />
+          <ServiceStat label="Mouse No" value={selectedAsset.mouse_no} />
+          <ServiceStat label="Headset No" value={selectedAsset.headset_no} />
+          <ServiceStat label="Other Devices" value={selectedAsset.other_devices} />
+        </div>
+        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <ServiceStat label="OS" value={selectedAsset.os_name} />
+          <ServiceStat label="Brand" value={selectedAsset.brand} />
+          <ServiceStat label="Model" value={selectedAsset.model} />
+          <ServiceStat label="Model Number" value={selectedAsset.model_number} />
+          <ServiceStat label="CPU" value={selectedAsset.cpu} />
+          <ServiceStat label="RAM" value={selectedAsset.ram} />
+          <ServiceStat label="Storage" value={selectedAsset.storage} />
+          <ServiceStat label="Network" value={selectedAsset.network_connection} />
+        </div>
+      </section>
+
+      <section className="rounded-[24px] border p-5" style={{ borderColor: "var(--border)", background: "var(--panel)" }}>
+        <div className="flex items-center gap-2">
           <UserRound size={18} style={{ color: "var(--text-soft)" }} />
           <h4 className="text-lg font-black" style={{ color: "var(--text-strong)" }}>Profile & Delivery Details</h4>
         </div>
@@ -431,13 +467,26 @@ function UploadField({
   return (
     <label className="space-y-2">
       <span className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--text-soft)" }}>{label}</span>
-      <input
-        type="file"
-        accept="image/png,image/jpeg"
-        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-        className="block w-full rounded-2xl border px-3 py-2 text-sm"
-        style={{ borderColor: "var(--border)", background: "var(--input-bg)", color: "var(--input-text)" }}
-      />
+      <div className="grid gap-2">
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(event) => onChange(event.target.files?.[0] ?? null)}
+          className="block w-full rounded-2xl border px-3 py-2 text-sm"
+          style={{ borderColor: "var(--border)", background: "var(--input-bg)", color: "var(--input-text)" }}
+        />
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={(event) => onChange(event.target.files?.[0] ?? null)}
+          className="block w-full rounded-2xl border px-3 py-2 text-sm"
+          style={{ borderColor: "var(--border)", background: "var(--input-bg)", color: "var(--input-text)" }}
+        />
+        <span className="text-[11px]" style={{ color: "var(--text-soft)" }}>
+          Tip: use the second picker to capture directly from your camera (mobile devices).
+        </span>
+      </div>
       {preview ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img

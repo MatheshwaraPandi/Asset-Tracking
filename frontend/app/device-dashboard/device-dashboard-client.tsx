@@ -45,6 +45,20 @@ const emptyComponentForm: ComponentForm = {
   notes: "",
 };
 
+function prefillLaptopDetails(form: ComponentForm, asset: Asset | null): ComponentForm {
+  if (form.component_type !== "Laptop") return form;
+  if (!asset) return form;
+
+  const assetBrand = asset.brand?.trim() ?? "";
+  const assetModel = asset.model?.trim() ?? "";
+
+  return {
+    ...form,
+    brand: form.brand.trim().length > 0 ? form.brand : assetBrand,
+    model: form.model.trim().length > 0 ? form.model : assetModel,
+  };
+}
+
 export default function DeviceDashboardClient({
   accessToken,
 }: DeviceDashboardClientProps) {
@@ -83,7 +97,7 @@ export default function DeviceDashboardClient({
     setLoadingComponents(true);
     setError("");
     try {
-      const res = await axios.get<AssetComponent[]>(`${getBackendBaseUrl()}/assets/${assetId}/components`, {
+      const res = await axios.get<AssetComponent[]>(`${getBackendBaseUrl()}/assets/${assetId}/device-components`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setComponents(res.data);
@@ -111,6 +125,11 @@ export default function DeviceDashboardClient({
     [assets, selectedId]
   );
 
+  useEffect(() => {
+    setComponentForm((current) => prefillLaptopDetails(current, selectedAsset));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedAsset?.id]);
+
   const filteredAssets = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return assets;
@@ -133,8 +152,8 @@ export default function DeviceDashboardClient({
 
     try {
       const res = await axios.post<AssetComponent>(
-        `${getBackendBaseUrl()}/assets/${selectedId}/components`,
-        componentForm,
+        `${getBackendBaseUrl()}/assets/${selectedId}/device-components`,
+        prefillLaptopDetails(componentForm, selectedAsset),
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
       setComponents((current) => [res.data, ...current]);
@@ -181,7 +200,7 @@ export default function DeviceDashboardClient({
 
     try {
       const res = await axios.put<AssetComponent>(
-        `${getBackendBaseUrl()}/components/${editingComponent.id}`,
+        `${getBackendBaseUrl()}/device-components/${editingComponent.id}`,
         editForm,
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
@@ -207,7 +226,7 @@ export default function DeviceDashboardClient({
     setError("");
     setSuccess("");
     try {
-      await axios.delete(`${getBackendBaseUrl()}/components/${componentId}`, {
+      await axios.delete(`${getBackendBaseUrl()}/device-components/${componentId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setComponents((current) => current.filter((component) => component.id !== componentId));
@@ -409,7 +428,9 @@ export default function DeviceDashboardClient({
                     onChange={(e) =>
                       editingComponent
                         ? setEditForm((current) => ({ ...current, component_type: e.target.value }))
-                        : setComponentForm((current) => ({ ...current, component_type: e.target.value }))
+                        : setComponentForm((current) =>
+                            prefillLaptopDetails({ ...current, component_type: e.target.value }, selectedAsset)
+                          )
                     }
                     className="hrms-input px-4 py-3 text-sm"
                   >

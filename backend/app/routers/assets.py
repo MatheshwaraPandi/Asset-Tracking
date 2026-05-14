@@ -1,0 +1,448 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from .. import crud, models, schemas, security
+from ..database import get_db
+from ..deps import AuthenticatedUser, require_roles
+
+router = APIRouter()
+
+
+@router.get(
+    "/api/assets",
+    response_model=list[schemas.AssetOut],
+)
+def get_assets(
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles(
+            "admin",
+            "hr",
+            "employee",
+        )
+    ),
+):
+
+    if user.role == "employee":
+
+        return crud.get_assets_for_email(
+            db,
+            user.email,
+        )
+
+    return crud.get_assets(db)
+
+
+@router.get(
+    "/api/assets/{asset_id}",
+    response_model=schemas.AssetOut,
+)
+def get_asset(
+    asset_id: int,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles(
+            "admin",
+            "hr",
+            "employee",
+        )
+    ),
+):
+
+    asset = crud.get_asset_by_id(
+        db,
+        asset_id,
+    )
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    return asset
+
+
+@router.post(
+    "/api/assets",
+    response_model=schemas.AssetOut,
+)
+def create_asset(
+    asset: schemas.AssetCreate,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles("admin", "hr")
+    ),
+):
+
+    db_asset = models.Asset(
+        employee_name=asset.employee_name,
+        employee_id=asset.employee_id,
+        email=(
+            asset.email.lower().strip()
+            if asset.email
+            else None
+        ),
+        employee_username=asset.employee_username,
+        employee_password_hash=(
+            security.hash_password(
+                asset.employee_password
+            )
+            if asset.employee_password
+            else None
+        ),
+        department=asset.department,
+        location=asset.location,
+        laptop_no=asset.laptop_no,
+        charger_no=asset.charger_no,
+        mouse_no=asset.mouse_no,
+        headset_no=asset.headset_no,
+        other_devices=asset.other_devices,
+        is_active=True,
+    )
+
+    db.add(db_asset)
+
+    db.commit()
+
+    db.refresh(db_asset)
+
+    return db_asset
+
+
+@router.put(
+    "/api/assets/{asset_id}",
+    response_model=schemas.AssetOut,
+)
+def update_asset(
+    asset_id: int,
+    payload: schemas.AssetCreate,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles("admin", "hr")
+    ),
+):
+
+    asset = crud.get_asset_by_id(
+        db,
+        asset_id,
+    )
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    asset.employee_name = payload.employee_name
+    asset.employee_id = payload.employee_id
+    asset.email = payload.email
+    asset.employee_username = payload.employee_username
+    asset.department = payload.department
+    asset.location = payload.location
+    asset.laptop_no = payload.laptop_no
+    asset.charger_no = payload.charger_no
+    asset.mouse_no = payload.mouse_no
+    asset.headset_no = payload.headset_no
+    asset.other_devices = payload.other_devices
+
+    if payload.employee_password:
+        asset.employee_password_hash = security.hash_password(
+            payload.employee_password
+        )
+
+    db.commit()
+    db.refresh(asset)
+
+    return asset
+
+
+@router.put(
+    "/api/assets/{asset_id}/status",
+    response_model=schemas.AssetOut,
+)
+def update_asset_status(
+    asset_id: int,
+    payload: schemas.AssetStatusUpdate,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles("admin", "hr")
+    ),
+):
+
+    asset = crud.get_asset_by_id(db, asset_id)
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    asset.is_active = payload.is_active
+
+    db.commit()
+    db.refresh(asset)
+
+    return asset
+
+
+@router.delete("/api/assets/{asset_id}")
+def delete_asset(
+    asset_id: int,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles("admin", "hr")
+    ),
+):
+
+    asset = crud.get_asset_by_id(
+        db,
+        asset_id,
+    )
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    db.delete(asset)
+
+    db.commit()
+
+    return {
+        "success": True,
+        "message": "Asset deleted successfully",
+    }
+
+
+@router.get("/api/assets/{asset_id}/credentials")
+def get_asset_credentials(
+    asset_id: int,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles("admin", "hr")
+    ),
+):
+
+    asset = crud.get_asset_by_id(
+        db,
+        asset_id,
+    )
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    return {
+        "employee_username": getattr(
+            asset,
+            "employee_username",
+            None,
+        ),
+        "email": getattr(
+            asset,
+            "email",
+            None,
+        ),
+        "laptop_username": getattr(
+            asset,
+            "laptop_username",
+            None,
+        ),
+    }
+
+
+@router.put("/api/assets/{asset_id}/credentials")
+def update_asset_credentials(
+    asset_id: int,
+    payload: schemas.AssetCredentialsUpdate,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles("admin", "hr")
+    ),
+):
+
+    asset = crud.get_asset_by_id(db, asset_id)
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    if payload.employee_username is not None:
+        asset.employee_username = payload.employee_username
+
+    if payload.email is not None:
+        asset.email = payload.email.lower().strip()
+
+    if payload.laptop_username is not None:
+        asset.laptop_username = payload.laptop_username
+
+    if payload.employee_password:
+        asset.employee_password_hash = security.hash_password(
+            payload.employee_password
+        )
+
+    db.commit()
+    db.refresh(asset)
+
+    return {
+        "success": True,
+        "message": "Credentials updated successfully",
+    }
+
+
+@router.get(
+    "/api/assets/{asset_id}/tracking",
+    response_model=schemas.AssetTrackingOut,
+)
+def get_asset_tracking(
+    asset_id: int,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles(
+            "admin",
+            "hr",
+            "employee",
+        )
+    ),
+):
+
+    asset = crud.get_asset_by_id(
+        db,
+        asset_id,
+    )
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    status_history = crud.get_asset_status_history(db, asset_id=asset_id)
+    assignment_history = crud.get_asset_assignment_history(db, asset_id=asset_id)
+
+    return {
+        "asset": asset,
+        "status_history": status_history,
+        "assignment_history": assignment_history,
+    }
+
+
+@router.get("/api/assets/{asset_id}/components")
+def get_asset_components(
+    asset_id: int,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles(
+            "admin",
+            "hr",
+            "employee",
+        )
+    ),
+):
+
+    asset = crud.get_asset_by_id(
+        db,
+        asset_id,
+    )
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    return [
+        {
+            "name": "CPU",
+            "value": getattr(
+                asset,
+                "processor",
+                getattr(asset, "cpu", "Unknown"),
+            ),
+        },
+        {
+            "name": "RAM",
+            "value": getattr(
+                asset,
+                "ram",
+                "Unknown",
+            ),
+        },
+        {
+            "name": "Storage",
+            "value": getattr(
+                asset,
+                "storage",
+                "Unknown",
+            ),
+        },
+    ]
+
+
+@router.post("/api/assets/{asset_id}/components")
+def update_asset_components(
+    asset_id: int,
+    payload: dict,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles("admin", "hr")
+    ),
+):
+
+    asset = crud.get_asset_by_id(db, asset_id)
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    if "processor" in payload:
+        asset.processor = payload.get("processor")
+
+    if "cpu" in payload:
+        asset.cpu = payload.get("cpu")
+
+    if "ram" in payload:
+        asset.ram = payload.get("ram")
+
+    if "storage" in payload:
+        asset.storage = payload.get("storage")
+
+    db.commit()
+    db.refresh(asset)
+
+    return {
+        "success": True,
+        "message": "Components updated successfully",
+    }
+
+
+@router.get(
+    "/api/public/asset/{asset_id}",
+    response_model=schemas.AssetOut,
+)
+def public_asset(
+    asset_id: int,
+    db: Session = Depends(get_db),
+):
+
+    asset = crud.get_asset_by_id(
+        db,
+        asset_id,
+    )
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    return asset
+

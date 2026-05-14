@@ -59,6 +59,69 @@ function sanitizeFilename(value: string) {
   return value.replace(/[^a-zA-Z0-9-_]+/g, "_").replace(/^_+|_+$/g, "") || "asset-qr";
 }
 
+function csvEscape(value: unknown) {
+  if (value === null || value === undefined) return "";
+  const text = String(value);
+  const escaped = text.replaceAll('"', '""');
+  return /[",\n\r]/.test(escaped) ? `"${escaped}"` : escaped;
+}
+
+function buildAssetsCsv(assets: Asset[]) {
+  const columns: Array<{ key: keyof Asset; label: string }> = [
+    { key: "id", label: "Asset ID" },
+    { key: "employee_name", label: "Employee Name" },
+    { key: "employee_id", label: "Employee ID" },
+    { key: "email", label: "Email" },
+    { key: "employee_username", label: "Employee Username" },
+    { key: "laptop_username", label: "Laptop Username" },
+    { key: "department", label: "Department" },
+    { key: "location", label: "Location" },
+    { key: "assignment_status", label: "Assignment Status" },
+    { key: "assignment_status_date", label: "Assignment Status Date" },
+    { key: "asset_status", label: "Asset Status" },
+    { key: "asset_status_date", label: "Asset Status Date" },
+    { key: "laptop_no", label: "Laptop No" },
+    { key: "charger_no", label: "Charger No" },
+    { key: "mouse_no", label: "Mouse No" },
+    { key: "headset_no", label: "Headset No" },
+    { key: "other_devices", label: "Other Devices" },
+    { key: "hostname", label: "Hostname" },
+    { key: "os_name", label: "OS" },
+    { key: "brand", label: "Brand" },
+    { key: "model", label: "Model" },
+    { key: "model_number", label: "Model Number" },
+    { key: "serial_number", label: "Serial Number" },
+    { key: "cpu", label: "CPU" },
+    { key: "number_of_cpus", label: "CPU Count" },
+    { key: "cores_per_cpu", label: "Cores/CPU" },
+    { key: "logical_processors", label: "Logical Processors" },
+    { key: "ram", label: "RAM" },
+    { key: "storage", label: "Storage" },
+    { key: "network_connection", label: "Network Connection" },
+    { key: "os_installation_date", label: "OS Installation Date" },
+    { key: "user_accounts", label: "User Accounts" },
+    { key: "service_status", label: "Service Status" },
+    { key: "service_notes", label: "Service Notes" },
+    { key: "service_vendor", label: "Service Vendor" },
+    { key: "service_handover_date", label: "Service Handover Date" },
+    { key: "service_return_date", label: "Service Return Date" },
+    { key: "service_invoice_number", label: "Service Invoice Number" },
+    { key: "service_invoice_amount", label: "Service Invoice Amount" },
+    { key: "service_last_updated_by", label: "Service Last Updated By" },
+    { key: "laptop_front_image", label: "Laptop Front Image" },
+    { key: "laptop_rear_image", label: "Laptop Rear Image" },
+    { key: "mouse_image", label: "Mouse Image" },
+    { key: "charger_image", label: "Charger Image" },
+    { key: "service_invoice_path", label: "Service Invoice Path" },
+    { key: "upload_token", label: "Upload Token" },
+    { key: "last_updated", label: "Last Updated" },
+  ];
+
+  const header = columns.map((col) => csvEscape(col.label)).join(",");
+  const rows = assets.map((asset) => columns.map((col) => csvEscape(asset[col.key])).join(","));
+  return [header, ...rows].join("\r\n");
+}
+
 async function svgToPngDataUrl(svg: SVGSVGElement, size: number) {
   const svgMarkup = new XMLSerializer().serializeToString(svg);
   const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
@@ -129,6 +192,20 @@ export default function AdminClient({
 
   const canEditAssignment = currentRole === "admin" || currentRole === "hr";
   const canManageService = currentRole === "admin" || currentRole === "hr";
+
+  const downloadAssetsCsv = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const csv = buildAssetsCsv(assets);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `employees-assets-${today}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const fetchCredentials = async (assetId: number, fallbackAsset?: Asset | null) => {
     try {
@@ -690,6 +767,14 @@ export default function AdminClient({
                 >
                   <RefreshCw size={16} />
                   Refresh
+                </button>
+                <button
+                  onClick={downloadAssetsCsv}
+                  disabled={assets.length === 0}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold hover:bg-white/10 disabled:opacity-60"
+                >
+                  <Download size={16} />
+                  Export CSV
                 </button>
               </div>
             </div>
