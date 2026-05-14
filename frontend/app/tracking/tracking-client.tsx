@@ -177,7 +177,7 @@ export default function TrackingClient({
   return (
     <main className="min-h-screen bg-transparent px-4 py-8 relative" style={{ color: "var(--text-strong)" }}>
       <div className="mx-auto max-w-7xl space-y-6">
-        <section className="rounded-[32px] border border-white/10 bg-white/5 p-8 shadow-[0_30px_120px_rgba(2,6,23,0.45)] backdrop-blur">
+        <section className="hrms-card p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.32em]" style={{ color: "var(--text-soft)" }}>
             {orgConfig.name}
           </p>
@@ -193,8 +193,7 @@ export default function TrackingClient({
               <button
                 onClick={fetchAssets}
                 disabled={loadingAssets}
-                className="inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-bold disabled:opacity-50"
-                style={{ borderColor: "var(--border)", background: "var(--panel-muted)", color: "var(--text-strong)" }}
+                className="hrms-btn inline-flex items-center gap-2 px-5 py-3 text-sm font-bold disabled:opacity-50"
               >
                 <RefreshCw size={16} className={loadingAssets ? "animate-spin" : ""} />
                 {loadingAssets ? "Refreshing..." : "Refresh"}
@@ -231,8 +230,8 @@ export default function TrackingClient({
         ) : null}
 
         <section className="grid gap-6 xl:grid-cols-[0.92fr,1.28fr]">
-          <aside className="rounded-[28px] border border-white/10 bg-slate-950/45 p-5 backdrop-blur">
-            <div className="flex items-center gap-2 text-slate-200">
+          <aside className="hrms-panel p-5">
+            <div className="flex items-center gap-2" style={{ color: "var(--text-strong)" }}>
               <Search size={16} className="text-sky-300" />
               <h2 className="text-lg font-black">Tracked Assets</h2>
             </div>
@@ -241,15 +240,15 @@ export default function TrackingClient({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search employee, serial, laptop no, or status"
-              className="mt-4 w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-sky-400"
+              className="mt-4 hrms-input px-4 py-3 text-sm"
             />
             <div className="mt-4 space-y-3">
               {loadingAssets ? (
-                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-slate-400">
+                <div className="hrms-panel px-4 py-6 text-center text-sm" style={{ color: "var(--text-soft)" }}>
                   Loading assets...
                 </div>
               ) : filteredAssets.length === 0 ? (
-                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-slate-400">
+                <div className="hrms-panel px-4 py-6 text-center text-sm" style={{ color: "var(--text-soft)" }}>
                   No tracked assets found.
                 </div>
               ) : (
@@ -262,20 +261,22 @@ export default function TrackingClient({
                       onClick={() => setSelectedId(asset.id)}
                       className={`w-full rounded-2xl border px-4 py-4 text-left transition ${
                         active
-                          ? "border-sky-400/50 bg-sky-500/10"
-                          : "border-white/10 bg-white/5 hover:bg-white/10"
+                          ? "border-sky-500/35 bg-sky-500/10"
+                          : "border-[color:var(--border)] bg-[color:var(--panel-muted)] hover:bg-[color:var(--panel)]"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <div className="font-semibold text-white">{getAssetDisplayName(asset)}</div>
-                          <div className="mt-1 text-xs text-slate-400">
+                          <div className="font-semibold" style={{ color: "var(--text-strong)" }}>
+                            {getAssetDisplayName(asset)}
+                          </div>
+                          <div className="mt-1 text-xs" style={{ color: "var(--text-soft)" }}>
                             {formatValue(asset.employee_id)} | {formatValue(asset.laptop_no)}
                           </div>
                         </div>
                         <StatusChip tone="sky" label={asset.asset_status ?? "In Use"} />
                       </div>
-                      <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-300">
+                      <div className="mt-3 flex flex-wrap gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
                         <StatusChip tone="emerald" label={asset.assignment_status ?? "Assigned"} />
                         <span>Updated: {formatValue(asset.asset_status_date ?? asset.last_updated)}</span>
                       </div>
@@ -289,14 +290,14 @@ export default function TrackingClient({
           <section className="space-y-6">
             {selectedAsset ? (
               <>
-                <div className="rounded-[28px] border border-white/10 bg-slate-950/45 p-6 backdrop-blur">
+                <div className="hrms-card p-6">
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-300">
                         Asset Tracking
                       </p>
                       <h2 className="mt-2 text-3xl font-black">{getAssetDisplayName(selectedAsset)}</h2>
-                      <p className="mt-2 text-sm text-slate-300">
+                      <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>
                         Managed by {currentUsername} ({currentRole.toUpperCase()})
                       </p>
                     </div>
@@ -310,7 +311,7 @@ export default function TrackingClient({
                 </div>
 
                 <div className="grid gap-6 2xl:grid-cols-[1.05fr]">
-                  <section className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+                  <section className="hrms-panel p-6">
                     <div className="flex items-center gap-2">
                       <CalendarClock size={18} className="text-sky-300" />
                       <h3 className="text-xl font-black">Current Tracking Status</h3>
@@ -320,7 +321,7 @@ export default function TrackingClient({
                         <select
                           value={assetStatus}
                           onChange={(e) => setAssetStatus(e.target.value)}
-                          className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-sky-400"
+                          className="hrms-input px-4 py-3 text-sm"
                         >
                           {assetStatusOptions.map((option) => (
                             <option key={option} value={option}>
@@ -334,14 +335,14 @@ export default function TrackingClient({
                           type="date"
                           value={assetStatusDate}
                           onChange={(e) => setAssetStatusDate(e.target.value)}
-                          className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-sky-400"
+                          className="hrms-input px-4 py-3 text-sm"
                         />
                       </FieldBlock>
                       <FieldBlock label="Assignment Status">
                         <select
                           value={assignmentStatus}
                           onChange={(e) => setAssignmentStatus(e.target.value)}
-                          className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                          className="hrms-input px-4 py-3 text-sm"
                         >
                           {assignmentStatusOptions.map((option) => (
                             <option key={option} value={option}>
@@ -355,12 +356,12 @@ export default function TrackingClient({
                           type="date"
                           value={assignmentStatusDate}
                           onChange={(e) => setAssignmentStatusDate(e.target.value)}
-                          className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                          className="hrms-input px-4 py-3 text-sm"
                         />
                       </FieldBlock>
                     </div>
 
-                    <div className="mt-5 grid gap-3 rounded-2xl border border-white/10 bg-slate-950/50 p-4 text-sm text-slate-200 md:grid-cols-2">
+                    <div className="mt-5 grid gap-3 rounded-2xl border [border-color:var(--border)] bg-[color:var(--panel-muted)] p-4 text-sm md:grid-cols-2" style={{ color: "var(--text-muted)" }}>
                       <div>Employee: {formatValue(selectedAsset.employee_name)}</div>
                       <div>Employee ID: {formatValue(selectedAsset.employee_id)}</div>
                       <div>Email: {formatValue(selectedAsset.email)}</div>
@@ -373,7 +374,7 @@ export default function TrackingClient({
                       type="button"
                       onClick={saveTracking}
                       disabled={saving || loadingTracking}
-                      className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 py-3 text-sm font-black text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+                      className="mt-5 hrms-btn hrms-btn-primary inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <Save size={16} />
                       {saving ? "Saving tracking..." : "Save tracking status"}
@@ -407,7 +408,7 @@ export default function TrackingClient({
                 </div>
               </>
             ) : (
-              <div className="rounded-[28px] border border-dashed border-white/15 bg-white/5 p-8 text-center text-slate-300">
+              <div className="rounded-[28px] border border-dashed [border-color:var(--border)] bg-[color:var(--panel-muted)] p-8 text-center" style={{ color: "var(--text-muted)" }}>
                 {loadingAssets ? "Loading tracking workspace..." : "Select an asset to manage its tracking history."}
               </div>
             )}
@@ -420,12 +421,12 @@ export default function TrackingClient({
 
 function MetricCard({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+    <div className="hrms-panel p-4">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--text-soft)" }}>
         {icon}
         {label}
       </div>
-      <div className="mt-3 text-3xl font-black text-white">{value}</div>
+      <div className="mt-3 text-3xl font-black" style={{ color: "var(--text-strong)" }}>{value}</div>
     </div>
   );
 }
@@ -440,9 +441,13 @@ function StatusChip({ label, tone }: { label: string; tone: "sky" | "emerald" })
 
 function SummaryPill({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{label}</div>
-      <div className="mt-1 text-sm font-semibold text-white">{formatValue(value)}</div>
+    <div className="hrms-panel px-4 py-3">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--text-soft)" }}>
+        {label}
+      </div>
+      <div className="mt-1 text-sm font-semibold" style={{ color: "var(--text-strong)" }}>
+        {formatValue(value)}
+      </div>
     </div>
   );
 }
@@ -450,7 +455,9 @@ function SummaryPill({ label, value }: { label: string; value?: string | null })
 function FieldBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="space-y-2">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--text-soft)" }}>
+        {label}
+      </span>
       {children}
     </label>
   );
@@ -468,27 +475,27 @@ function HistoryCard({
   items: Array<{ id: number; title: string; meta: string; subtext: string }>;
 }) {
   return (
-    <section className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+    <section className="hrms-card p-6">
       <div className="flex items-center gap-2">
         {icon}
         <h3 className="text-xl font-black">{title}</h3>
       </div>
       <div className="mt-5 space-y-3">
         {items.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-slate-950/50 px-4 py-6 text-center text-sm text-slate-400">
+          <div className="hrms-panel px-4 py-6 text-center text-sm" style={{ color: "var(--text-soft)" }}>
             {emptyText}
           </div>
         ) : (
           items.map((item, index) => (
             <div
               key={item.id !== null && item.id !== undefined ? `history-${item.id}` : `history-${index}`}
-              className="rounded-2xl border border-white/10 bg-slate-950/50 p-4"
+              className="hrms-panel p-4"
             >
               <div className="flex items-center justify-between gap-3">
-                <div className="text-sm font-bold text-white">{item.title}</div>
-                <div className="text-xs text-slate-400">{item.meta}</div>
+                <div className="text-sm font-bold" style={{ color: "var(--text-strong)" }}>{item.title}</div>
+                <div className="text-xs" style={{ color: "var(--text-soft)" }}>{item.meta}</div>
               </div>
-              <div className="mt-2 text-sm text-slate-300">{item.subtext}</div>
+              <div className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>{item.subtext}</div>
             </div>
           ))
         )}

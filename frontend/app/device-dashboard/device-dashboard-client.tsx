@@ -26,12 +26,10 @@ type DeviceDashboardClientProps = {
 
 type ComponentForm = {
   component_type: string;
-  identifier: string;
   brand: string;
   model: string;
   color: string;
   status: string;
-  assigned_to: string;
   notes: string;
 };
 
@@ -40,12 +38,10 @@ const componentStatusOptions = ["In Use", "Spare", "Discarded"];
 
 const emptyComponentForm: ComponentForm = {
   component_type: "Laptop",
-  identifier: "",
   brand: "",
   model: "",
   color: "",
   status: "In Use",
-  assigned_to: "",
   notes: "",
 };
 
@@ -152,15 +148,17 @@ export default function DeviceDashboardClient({
   };
 
   const startEditing = (component: AssetComponent) => {
+    if (typeof component.id !== "number" || !Number.isFinite(component.id)) {
+      setError("Unable to edit component: missing component id.");
+      return;
+    }
     setEditingComponent(component);
     setEditForm({
       component_type: component.component_type,
-      identifier: component.identifier ?? "",
       brand: component.brand ?? "",
       model: component.model ?? "",
       color: component.color ?? "",
       status: component.status ?? "In Use",
-      assigned_to: component.assigned_to ?? "",
       notes: component.notes ?? "",
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -173,6 +171,10 @@ export default function DeviceDashboardClient({
 
   const submitEditComponent = async () => {
     if (!editingComponent) return;
+    if (typeof editingComponent.id !== "number" || !Number.isFinite(editingComponent.id)) {
+      setError("Unable to save changes: missing component id.");
+      return;
+    }
     setSavingEdit(true);
     setError("");
     setSuccess("");
@@ -193,7 +195,11 @@ export default function DeviceDashboardClient({
     }
   };
 
-  const deleteComponent = async (componentId: number) => {
+  const deleteComponent = async (componentId: number | null | undefined) => {
+    if (typeof componentId !== "number" || !Number.isFinite(componentId)) {
+      setError("Unable to delete component: missing component id.");
+      return;
+    }
     if (!window.confirm("Delete this component record?")) {
       return;
     }
@@ -216,7 +222,7 @@ export default function DeviceDashboardClient({
   return (
     <main className="min-h-screen bg-transparent px-4 py-8" style={{ color: "var(--text-strong)" }}>
       <div className="mx-auto max-w-7xl space-y-6">
-        <section className="rounded-[32px] border border-white/10 bg-white/5 p-8 backdrop-blur">
+        <section className="hrms-card p-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.3em]" style={{ color: "var(--text-soft)" }}>
@@ -243,7 +249,7 @@ export default function DeviceDashboardClient({
         ) : null}
 
         <section className="grid gap-6 xl:grid-cols-[0.98fr,1.4fr]">
-          <aside className="rounded-[28px] border border-white/10 bg-slate-950/45 p-5 backdrop-blur">
+          <aside className="hrms-panel p-5">
             <div className="flex items-center gap-2 text-slate-200">
               <Search size={16} className="text-sky-300" />
               <h2 className="text-lg font-black">Select Asset</h2>
@@ -253,15 +259,15 @@ export default function DeviceDashboardClient({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by employee, serial, or laptop number"
-              className="mt-4 w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-sky-400"
+              className="mt-4 hrms-input px-4 py-3 text-sm"
             />
             <div className="mt-4 space-y-3">
               {loadingAssets ? (
-                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-slate-400">
+                <div className="hrms-panel px-4 py-6 text-center text-sm" style={{ color: "var(--text-soft)" }}>
                   Loading assets...
                 </div>
               ) : filteredAssets.length === 0 ? (
-                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-slate-400">
+                <div className="hrms-panel px-4 py-6 text-center text-sm" style={{ color: "var(--text-soft)" }}>
                   No matching assets found.
                 </div>
               ) : (
@@ -274,12 +280,12 @@ export default function DeviceDashboardClient({
                       onClick={() => setSelectedId(asset.id)}
                       className={`w-full rounded-2xl border px-4 py-4 text-left transition ${
                         active
-                          ? "border-sky-400/50 bg-sky-500/10"
-                          : "border-white/10 bg-white/5 hover:bg-white/10"
+                          ? "border-sky-500/35 bg-sky-500/10"
+                          : "border-[color:var(--border)] bg-[color:var(--panel-muted)] hover:bg-[color:var(--panel)]"
                       }`}
                     >
-                      <div className="font-semibold text-white">{getAssetDisplayName(asset)}</div>
-                      <div className="mt-1 text-xs text-slate-400">
+                      <div className="font-semibold" style={{ color: "var(--text-strong)" }}>{getAssetDisplayName(asset)}</div>
+                      <div className="mt-1 text-xs" style={{ color: "var(--text-soft)" }}>
                         {formatValue(asset.employee_id)} • {formatValue(asset.laptop_no)}
                       </div>
                     </button>
@@ -290,7 +296,7 @@ export default function DeviceDashboardClient({
           </aside>
 
           <section className="space-y-6">
-            <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+            <div className="hrms-card p-6">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-300">
@@ -299,7 +305,7 @@ export default function DeviceDashboardClient({
                   <h2 className="mt-2 text-3xl font-black">
                     {selectedAsset ? getAssetDisplayName(selectedAsset) : "Select an asset"}
                   </h2>
-                  <p className="mt-2 text-sm text-slate-300">
+                  <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>
                     Add or edit individual device components for the selected employee asset.
                   </p>
                 </div>
@@ -310,7 +316,7 @@ export default function DeviceDashboardClient({
               </div>
             </div>
 
-            <section className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+            <section className="hrms-panel p-6">
               <div className="flex items-center gap-2">
                 <BookOpen size={18} className="text-cyan-300" />
                 <h3 className="text-xl font-black">Device Component Records</h3>
@@ -318,28 +324,26 @@ export default function DeviceDashboardClient({
               <div className="mt-5 overflow-x-auto">
                 <table className="min-w-full border-separate border-spacing-0 text-left text-sm">
                   <thead>
-                    <tr className="bg-slate-900/80 text-slate-300">
-                      <th className="border-b border-white/10 px-4 py-3">Component</th>
-                      <th className="border-b border-white/10 px-4 py-3">Identifier</th>
-                      <th className="border-b border-white/10 px-4 py-3">Brand</th>
-                      <th className="border-b border-white/10 px-4 py-3">Model</th>
-                      <th className="border-b border-white/10 px-4 py-3">Color</th>
-                      <th className="border-b border-white/10 px-4 py-3">Status</th>
-                      <th className="border-b border-white/10 px-4 py-3">Assigned To</th>
-                      <th className="border-b border-white/10 px-4 py-3">Notes</th>
-                      <th className="border-b border-white/10 px-4 py-3">Actions</th>
+                    <tr style={{ background: "var(--panel-muted)", color: "var(--text-muted)" }}>
+                      <th className="border-b [border-color:var(--border)] px-4 py-3">Component</th>
+                      <th className="border-b [border-color:var(--border)] px-4 py-3">Brand</th>
+                      <th className="border-b [border-color:var(--border)] px-4 py-3">Model</th>
+                      <th className="border-b [border-color:var(--border)] px-4 py-3">Color</th>
+                      <th className="border-b [border-color:var(--border)] px-4 py-3">Status</th>
+                      <th className="border-b [border-color:var(--border)] px-4 py-3">Notes</th>
+                      <th className="border-b [border-color:var(--border)] px-4 py-3">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loadingComponents ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-6 text-center text-slate-400">
+                        <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
                           Loading device components...
                         </td>
                       </tr>
                     ) : components.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-6 text-center text-slate-400">
+                        <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
                           No device components created for this asset.
                         </td>
                       </tr>
@@ -351,22 +355,21 @@ export default function DeviceDashboardClient({
                               ? `component-${component.id}`
                               : `component-${component.component_type}-${component.identifier ?? "unknown"}-${index}`
                           }
-                          className="border-t border-white/10"
+                          className="border-t [border-color:var(--border)]"
                         >
-                          <td className="px-4 py-3 text-white">{component.component_type}</td>
-                          <td className="px-4 py-3 text-slate-300">{formatValue(component.identifier)}</td>
-                          <td className="px-4 py-3 text-slate-300">{formatValue(component.brand)}</td>
-                          <td className="px-4 py-3 text-slate-300">{formatValue(component.model)}</td>
-                          <td className="px-4 py-3 text-slate-300">{formatValue(component.color)}</td>
-                          <td className="px-4 py-3 text-slate-300">{formatValue(component.status)}</td>
-                          <td className="px-4 py-3 text-slate-300">{formatValue(component.assigned_to)}</td>
-                          <td className="px-4 py-3 text-slate-300">{formatValue(component.notes)}</td>
+                          <td className="px-4 py-3" style={{ color: "var(--text-strong)" }}>{component.component_type}</td>
+                          <td className="px-4 py-3" style={{ color: "var(--text-muted)" }}>{formatValue(component.brand)}</td>
+                          <td className="px-4 py-3" style={{ color: "var(--text-muted)" }}>{formatValue(component.model)}</td>
+                          <td className="px-4 py-3" style={{ color: "var(--text-muted)" }}>{formatValue(component.color)}</td>
+                          <td className="px-4 py-3" style={{ color: "var(--text-muted)" }}>{formatValue(component.status)}</td>
+                          <td className="px-4 py-3" style={{ color: "var(--text-muted)" }}>{formatValue(component.notes)}</td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-2">
                               <button
                                 type="button"
                                 onClick={() => startEditing(component)}
-                                className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-white/5"
+                                disabled={typeof component.id !== "number" || !Number.isFinite(component.id)}
+                                className="hrms-btn inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold"
                               >
                                 <Edit3 size={14} />
                                 Edit
@@ -374,8 +377,12 @@ export default function DeviceDashboardClient({
                               <button
                                 type="button"
                                 onClick={() => deleteComponent(component.id)}
-                                disabled={deletingId === component.id}
-                                className="inline-flex items-center gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-100 hover:bg-rose-500/20 disabled:opacity-60"
+                                disabled={
+                                  (typeof component.id !== "number" || !Number.isFinite(component.id)) ||
+                                  deletingId === component.id
+                                }
+                                className="hrms-btn inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold disabled:opacity-60"
+                                style={{ borderColor: "rgba(220,38,38,0.35)", background: "rgba(220,38,38,0.08)", color: "var(--danger)" }}
                               >
                                 <Trash2 size={14} />
                                 {deletingId === component.id ? "Deleting" : "Delete"}
@@ -390,7 +397,7 @@ export default function DeviceDashboardClient({
               </div>
             </section>
 
-            <section className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+            <section className="hrms-card p-6">
               <div className="flex items-center gap-2">
                 <Plus size={18} className="text-emerald-300" />
                 <h3 className="text-xl font-black">{editingComponent ? "Edit Component" : "Add New Component"}</h3>
@@ -404,7 +411,7 @@ export default function DeviceDashboardClient({
                         ? setEditForm((current) => ({ ...current, component_type: e.target.value }))
                         : setComponentForm((current) => ({ ...current, component_type: e.target.value }))
                     }
-                    className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-sky-400"
+                    className="hrms-input px-4 py-3 text-sm"
                   >
                     {componentTypes.map((option) => (
                       <option key={option} value={option}>
@@ -421,7 +428,7 @@ export default function DeviceDashboardClient({
                         ? setEditForm((current) => ({ ...current, status: e.target.value }))
                         : setComponentForm((current) => ({ ...current, status: e.target.value }))
                     }
-                    className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-sky-400"
+                    className="hrms-input px-4 py-3 text-sm"
                   >
                     {componentStatusOptions.map((option) => (
                       <option key={option} value={option}>
@@ -430,15 +437,6 @@ export default function DeviceDashboardClient({
                     ))}
                   </select>
                 </FieldBlock>
-                <TextField
-                  label="Identifier"
-                  value={editingComponent ? editForm.identifier : componentForm.identifier}
-                  onChange={(value) =>
-                    editingComponent
-                      ? setEditForm((current) => ({ ...current, identifier: value }))
-                      : setComponentForm((current) => ({ ...current, identifier: value }))
-                  }
-                />
                 <TextField
                   label="Brand"
                   value={editingComponent ? editForm.brand : componentForm.brand}
@@ -467,15 +465,6 @@ export default function DeviceDashboardClient({
                   }
                 />
                 <TextField
-                  label="Assigned To"
-                  value={editingComponent ? editForm.assigned_to : componentForm.assigned_to}
-                  onChange={(value) =>
-                    editingComponent
-                      ? setEditForm((current) => ({ ...current, assigned_to: value }))
-                      : setComponentForm((current) => ({ ...current, assigned_to: value }))
-                  }
-                />
-                <TextField
                   label="Notes"
                   value={editingComponent ? editForm.notes : componentForm.notes}
                   onChange={(value) =>
@@ -490,7 +479,7 @@ export default function DeviceDashboardClient({
                   type="button"
                   onClick={editingComponent ? submitEditComponent : submitNewComponent}
                   disabled={saving || savingEdit || !selectedId}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="hrms-btn hrms-btn-primary inline-flex items-center gap-2 px-5 py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Save size={16} />
                   {editingComponent ? (savingEdit ? "Saving..." : "Save changes") : saving ? "Adding..." : "Add component"}
@@ -499,7 +488,7 @@ export default function DeviceDashboardClient({
                   <button
                     type="button"
                     onClick={cancelEdit}
-                    className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-slate-900 px-5 py-3 text-sm font-black text-white hover:bg-white/5"
+                    className="hrms-btn inline-flex items-center gap-2 px-5 py-3 text-sm font-black"
                   >
                     <Trash2 size={16} />
                     Cancel edit
@@ -525,12 +514,14 @@ function TextField({
 }) {
   return (
     <label className="space-y-2">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--text-soft)" }}>
+        {label}
+      </span>
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-sky-400"
+        className="hrms-input px-4 py-3 text-sm"
       />
     </label>
   );
@@ -539,7 +530,9 @@ function TextField({
 function FieldBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="space-y-2">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--text-soft)" }}>
+        {label}
+      </span>
       {children}
     </label>
   );
@@ -547,9 +540,13 @@ function FieldBlock({ label, children }: { label: string; children: ReactNode })
 
 function SummaryPill({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{label}</div>
-      <div className="mt-1 text-sm font-semibold text-white">{formatValue(value)}</div>
+    <div className="hrms-panel px-4 py-3">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--text-soft)" }}>
+        {label}
+      </div>
+      <div className="mt-1 text-sm font-semibold" style={{ color: "var(--text-strong)" }}>
+        {formatValue(value)}
+      </div>
     </div>
   );
 }

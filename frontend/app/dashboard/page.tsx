@@ -47,7 +47,7 @@ export default async function Dashboard() {
       />
       <main className="flex-1 md:ml-64 bg-transparent px-4 py-8">
         <div className="mx-auto max-w-7xl space-y-6">
-          <section className="rounded-[32px] border p-8 backdrop-blur" style={{ borderColor: "var(--border)", background: "var(--panel)" }}>
+          <section className="hrms-card p-8">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-emerald-700 dark:text-emerald-200">
               {orgConfig.name}
             </p>
@@ -121,9 +121,9 @@ export default async function Dashboard() {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-3xl border border-white/10 bg-slate-950/70">
+            <div className="overflow-x-auto rounded-3xl border [border-color:var(--border)] bg-[color:var(--surface)]">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="bg-white/5 text-slate-300">
+                <thead style={{ background: "var(--panel-muted)", color: "var(--text-muted)" }}>
                   <tr>
                     <th className="p-4">Employee</th>
                     <th className="p-4">Department</th>
@@ -136,20 +136,25 @@ export default async function Dashboard() {
                 </thead>
                 <tbody>
                   {assets.map((asset) => (
-                    <tr key={asset.id} className="border-t border-white/10 hover:bg-white/5">
+                    <tr
+                      key={asset.id}
+                      className="border-t hover:bg-[color:var(--panel-muted)]"
+                      style={{ borderColor: "var(--border)" }}
+                    >
                       <td className="p-4">
-                        <div className="font-semibold text-white">{getAssetDisplayName(asset)}</div>
-                        <div className="text-xs text-slate-400">{formatValue(asset.employee_id)}</div>
+                        <div className="font-semibold" style={{ color: "var(--text-strong)" }}>{getAssetDisplayName(asset)}</div>
+                        <div className="text-xs" style={{ color: "var(--text-soft)" }}>{formatValue(asset.employee_id)}</div>
                       </td>
-                      <td className="p-4 text-slate-300">{formatValue(asset.department)}</td>
-                      <td className="p-4 text-slate-300">{formatValue(asset.laptop_no)}</td>
-                      <td className="p-4 font-mono text-sky-300">{formatValue(asset.serial_number)}</td>
-                      <td className="p-4 text-slate-300">{formatValue(asset.service_status)}</td>
-                      <td className="p-4 text-slate-300">{asset.service_invoice_path ? "Uploaded" : "-"}</td>
+                      <td className="p-4" style={{ color: "var(--text-muted)" }}>{formatValue(asset.department)}</td>
+                      <td className="p-4" style={{ color: "var(--text-muted)" }}>{formatValue(asset.laptop_no)}</td>
+                      <td className="p-4 font-mono text-sky-600 dark:text-sky-300">{formatValue(asset.serial_number)}</td>
+                      <td className="p-4" style={{ color: "var(--text-muted)" }}>{formatValue(asset.service_status)}</td>
+                      <td className="p-4" style={{ color: "var(--text-muted)" }}>{asset.service_invoice_path ? "Uploaded" : "-"}</td>
                       <td className="p-4">
                         <Link
                           href={`/asset/${asset.id}`}
-                          className="text-sky-300 underline underline-offset-4 hover:text-sky-200"
+                          className="underline underline-offset-4"
+                          style={{ color: "var(--accent)" }}
                         >
                           Asset Card
                         </Link>

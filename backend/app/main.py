@@ -669,6 +669,33 @@ def get_assets(
 
     return crud.get_assets(db)
 
+@app.put(
+    "/api/assets/{asset_id}/status",
+    response_model=schemas.AssetOut,
+)
+def update_asset_status(
+    asset_id: int,
+    payload: schemas.AssetStatusUpdate,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(
+        require_roles("admin", "hr")
+    ),
+):
+
+    asset = crud.get_asset_by_id(db, asset_id)
+
+    if not asset:
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
+    asset.is_active = payload.is_active
+
+    db.commit()
+    db.refresh(asset)
+
+    return asset
 
 # ==================================================
 # GET SINGLE ASSET

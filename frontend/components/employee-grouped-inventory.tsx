@@ -21,6 +21,19 @@ export default function EmployeeGroupedInventory({
 }: EmployeeGroupedInventoryProps) {
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
+  const isAssetActive = (value: unknown) => {
+    if (value === false) return false;
+    if (value === true) return true;
+    if (value === 0) return false;
+    if (value === 1) return true;
+    if (typeof value === "string") {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === "false" || normalized === "0" || normalized === "inactive") return false;
+      if (normalized === "true" || normalized === "1" || normalized === "active") return true;
+    }
+    return value !== false;
+  };
+
   // Group assets by employee
   const groupedAssets = assets.reduce(
     (acc, asset) => {
@@ -69,7 +82,7 @@ export default function EmployeeGroupedInventory({
     <div className="space-y-2">
       {sortedGroups.map(([groupKey, group]) => {
         const isExpanded = expandedGroups.has(groupKey);
-        const activeCount = group.assets.filter((a) => a.is_active !== false).length;
+        const activeCount = group.assets.filter((asset) => isAssetActive(asset.is_active)).length;
         const inactiveCount = group.assets.length - activeCount;
 
         return (
@@ -112,7 +125,7 @@ export default function EmployeeGroupedInventory({
               <div className="border-t border-white/10 space-y-2 p-3 bg-black/20">
                 {group.assets.map((asset) => {
                   const isSelected = selectedAssetId === asset.id;
-                  const isActive = asset.is_active !== false;
+                  const isActive = isAssetActive(asset.is_active);
 
                   return (
                     <div

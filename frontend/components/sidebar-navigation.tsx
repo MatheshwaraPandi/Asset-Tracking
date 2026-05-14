@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  BarChart3, 
+import {
+  BarChart3,
   BookOpen,
   Package,
-  Users, 
+  Users,
   Wrench,
   LogOut,
   Menu,
@@ -69,7 +69,7 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed top-4 left-4 z-50 rounded-lg border border-white/10 bg-white/5 p-2 md:hidden hover:bg-white/10"
+        className="hrms-btn fixed top-4 left-4 z-50 p-2 md:hidden"
       >
         {isOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
@@ -83,8 +83,8 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
       >
         {/* Header */}
         <div className="border-b p-6" style={{ borderColor: "var(--border)" }}>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center font-bold text-white">
+            <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-white" style={{ background: "var(--accent)" }}>
               {orgConfig.shortName.charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
@@ -124,7 +124,7 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
                   className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all"
                   style={
                     isCurrentActive
-                      ? { background: "rgba(14,165,233,0.15)", color: "var(--text-strong)", border: "1px solid rgba(14,165,233,0.3)" }
+                      ? { background: "var(--accent-soft)", color: "var(--text-strong)", border: "1px solid var(--accent)" }
                       : { color: "var(--text-muted)" }
                   }
                 >

@@ -313,7 +313,7 @@ export default function AdminClient({
         { is_active: newStatus },
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
-      const updated = res.data;
+      const updated = (res.data as unknown as { asset?: Asset }).asset ?? res.data;
       setAssets((current) => current.map((asset) => (asset.id === updated.id ? updated : asset)));
       if (selected?.id === assetId) {
         setSelected(updated);
@@ -608,7 +608,7 @@ export default function AdminClient({
   return (
     <main className="min-h-screen bg-transparent px-4 py-8" style={{ color: "var(--text-strong)" }}>
       <div className="mx-auto max-w-7xl space-y-6">
-        <section className="overflow-hidden rounded-[32px] border border-white/10 bg-white/5 shadow-[0_30px_120px_rgba(2,6,23,0.45)] backdrop-blur">
+        <section className="hrms-card overflow-hidden">
           <div className="grid gap-6 px-6 py-8 lg:grid-cols-[1.4fr,0.8fr] lg:px-8">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-200">
@@ -653,7 +653,7 @@ export default function AdminClient({
         ) : null}
 
         <section className="grid gap-6 xl:grid-cols-[1.05fr,1.2fr]">
-          <div className="rounded-[28px] border border-white/10 bg-slate-950/40 p-5 backdrop-blur">
+          <div className="hrms-panel p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">
@@ -682,7 +682,7 @@ export default function AdminClient({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search employee, serial, service status..."
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none focus:border-sky-400 lg:w-72"
+                  className="hrms-input px-4 py-3 text-sm lg:w-72"
                 />
                 <button
                   onClick={fetchAssets}
@@ -751,7 +751,7 @@ export default function AdminClient({
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-white/10 bg-slate-950/40 p-5 backdrop-blur">
+          <div className="hrms-panel p-5">
             {selected ? (
               <div className="space-y-6">
                 <div className="flex flex-col gap-3 border-b border-white/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -855,7 +855,7 @@ export default function AdminClient({
                       <UserCog size={16} className="text-sky-300" />
                       <h3 className="text-lg font-black">Employee Assignment</h3>
                     </div>
-                    <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/40 p-2">
+                    <div className="mt-4 hrms-panel p-2">
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
@@ -903,13 +903,13 @@ export default function AdminClient({
                               onChange={(e) => setForm({ ...form, laptop_password: e.target.value })}
                               disabled={!canEditAssignment}
                               placeholder="Set or replace laptop password"
-                              className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="hrms-input px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                             />
                             <button
                               type="button"
                               onClick={() => setShowLaptopPassword((current) => !current)}
                               disabled={!canEditAssignment}
-                              className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-slate-900 px-4 text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="hrms-btn inline-flex items-center justify-center px-4 disabled:cursor-not-allowed disabled:opacity-60"
                               aria-label={showLaptopPassword ? "Hide password" : "Show password"}
                             >
                               {showLaptopPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -941,7 +941,7 @@ export default function AdminClient({
                             onChange={(value) => setCredentialsForm({ ...credentialsForm, employee_username: value })}
                             disabled={!canEditAssignment}
                           />
-                          <div className="rounded-xl border border-white/10 bg-slate-950/50 px-4 py-3">
+                          <div className="hrms-panel px-4 py-3">
                             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
                               Password Status
                             </div>
@@ -964,13 +964,13 @@ export default function AdminClient({
                               onChange={(e) => setCredentialsForm({ ...credentialsForm, password: e.target.value })}
                               disabled={!canEditAssignment}
                               placeholder="Set or replace employee password"
-                              className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="hrms-input px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                             />
                             <button
                               type="button"
                               onClick={() => setShowEmployeePassword((current) => !current)}
                               disabled={!canEditAssignment}
-                              className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-slate-900 px-4 text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="hrms-btn inline-flex items-center justify-center px-4 disabled:cursor-not-allowed disabled:opacity-60"
                               aria-label={showEmployeePassword ? "Hide password" : "Show password"}
                             >
                               {showEmployeePassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1006,7 +1006,7 @@ export default function AdminClient({
                           value={serviceForm.service_status}
                           onChange={(e) => setServiceForm({ ...serviceForm, service_status: e.target.value })}
                           disabled={!canManageService}
-                          className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="hrms-input px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {serviceStatuses.map((status) => (
                             <option key={status} value={status}>
@@ -1030,7 +1030,7 @@ export default function AdminClient({
                         onChange={(e) => setServiceForm({ ...serviceForm, service_notes: e.target.value })}
                         disabled={!canManageService}
                         rows={4}
-                        className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="hrms-input px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                       />
                     </label>
                     <button
@@ -1081,7 +1081,7 @@ export default function AdminClient({
                           accept=".pdf,image/png,image/jpeg"
                           onChange={(e) => setInvoiceFile(e.target.files?.[0] ?? null)}
                           disabled={!canManageService}
-                          className="block w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-200 file:mr-3 file:rounded-lg file:border-0 file:bg-amber-500 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="hrms-input px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-amber-500 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
                         />
                       </label>
                       <button
@@ -1092,7 +1092,7 @@ export default function AdminClient({
                         <FileText size={16} />
                         {uploadingInvoice ? "Uploading invoice..." : "Upload invoice"}
                       </button>
-                      <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-4 text-sm text-slate-300">
+                      <div className="hrms-panel p-4 text-sm" style={{ color: "var(--text-muted)" }}>
                         <div>Current Status: {formatValue(selected.service_status)}</div>
                         <div>Invoice Number: {formatValue(selected.service_invoice_number)}</div>
                         <div>Invoice Amount: {formatValue(selected.service_invoice_amount)}</div>
@@ -1193,7 +1193,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
+        className="hrms-input px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   );
@@ -1232,7 +1232,7 @@ function UploadField({
         type="file"
         accept="image/png,image/jpeg"
         onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-        className="block w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-sm text-slate-200 file:mr-3 file:rounded-lg file:border-0 file:bg-sky-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
+        className="hrms-input px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-sky-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
       />
       {preview ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -1242,7 +1242,10 @@ function UploadField({
           className="h-32 w-32 rounded-xl border border-white/10 bg-slate-950 object-contain"
         />
       ) : (
-        <div className="flex h-32 items-center justify-center rounded-xl border border-dashed border-white/10 bg-slate-900/60 text-sm text-slate-500">
+        <div
+          className="flex h-32 items-center justify-center rounded-xl border border-dashed [border-color:var(--border)] bg-[color:var(--panel-muted)] text-sm"
+          style={{ color: "var(--text-soft)" }}
+        >
           No image uploaded
         </div>
       )}
