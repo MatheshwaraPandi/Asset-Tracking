@@ -1,6 +1,7 @@
 import argparse
 import ctypes
 import datetime
+import faulthandler
 import getpass
 import json
 import os
@@ -9,8 +10,7 @@ import socket
 import subprocess
 import sys
 import time
-import tkinter as tk
-from tkinter import messagebox, ttk
+import traceback
 
 import psutil
 import requests
@@ -18,12 +18,38 @@ import wmi
 
 DEFAULT_RETRY_SECONDS = int(os.getenv("RMM_AGENT_RETRY_SECONDS", "30"))
 DEFAULT_MAX_RETRIES = int(os.getenv("RMM_AGENT_MAX_RETRIES", "5"))
+DEFAULT_REQUIRE_EMPLOYEE_DETAILS = os.getenv("RMM_AGENT_REQUIRE_EMPLOYEE_DETAILS", "1").strip().lower() not in {
+    "0",
+    "false",
+    "no",
+    "off",
+}
 LOG_FILE = os.path.join(os.getenv("TEMP", os.getcwd()), "asset_agent.log")
 DEFAULT_EMBEDDED_SERVER_URL = os.getenv(
     "RMM_AGENT_FALLBACK_URL",
     "https://asset-mgmt.sgtstaging.com",
 ).rstrip("/")
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
+
+
+class UserCancelledError(RuntimeError):
+    pass
+
+
+def _bootstrap_logging() -> None:
+    try:
+        log_agent_message("Agent bootstrap starting.")
+    except Exception:
+        pass
+
+    try:
+        handle = open(LOG_FILE, "a", encoding="utf-8")
+        faulthandler.enable(file=handle, all_threads=True)
+    except Exception:
+        pass
+
+
+_bootstrap_logging()
 
 
 def _load_runtime_env_file() -> dict[str, str]:
@@ -168,25 +194,89 @@ def get_windows_fallback_snapshot() -> dict[str, object]:
         "processors": [],
         "product": None,
         "bios": None,
+        "baseboard": None,
+        "enclosure": None,
+        "disks": [],
     }
 
     mapping = {
         "system": "Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer,Model,SystemFamily | ConvertTo-Json -Compress",
-        "os": "Get-CimInstance Win32_OperatingSystem | Select-Object Caption,InstallDate | ConvertTo-Json -Compress",
+        "os": "Get-CimInstance Win32_OperatingSystem | Select-Object Caption,InstallDate,Version,BuildNumber,OSArchitecture | ConvertTo-Json -Compress",
         "processors": "Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors | ConvertTo-Json -Compress",
-        "product": "Get-CimInstance Win32_ComputerSystemProduct | Select-Object Name,Version,IdentifyingNumber | ConvertTo-Json -Compress",
+        "product": "Get-CimInstance Win32_ComputerSystemProduct | Select-Object Name,Version,IdentifyingNumber,UUID | ConvertTo-Json -Compress",
         "bios": "Get-CimInstance Win32_BIOS | Select-Object SerialNumber | ConvertTo-Json -Compress",
+        "baseboard": "Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer,Product,SerialNumber | ConvertTo-Json -Compress",
+        "enclosure": "Get-CimInstance Win32_SystemEnclosure | Select-Object SerialNumber,SMBIOSAssetTag | ConvertTo-Json -Compress",
+        "disks": "Get-CimInstance Win32_DiskDrive | Select-Object Model,Size,MediaType,InterfaceType | ConvertTo-Json -Compress",
     }
 
     for key, command in mapping.items():
         value = run_powershell_json(command)
         if value is None:
             continue
-        if key == "processors" and isinstance(value, dict):
+        if key in {"processors", "disks"} and isinstance(value, dict):
             snapshot[key] = [value]
         else:
             snapshot[key] = value
     return snapshot
+
+
+def _get_best_serial_number(
+    product: object | dict | None,
+    bios: object | dict | None,
+    baseboard: object | dict | None,
+    enclosure: object | dict | None,
+) -> str:
+    candidates: list[object] = []
+
+    def pick(source: object | dict | None, key: str) -> object | None:
+        if source is None:
+            return None
+        if isinstance(source, dict):
+            return source.get(key)
+        return getattr(source, key, None)
+
+    candidates.append(pick(product, "IdentifyingNumber"))
+    candidates.append(pick(bios, "SerialNumber"))
+    candidates.append(pick(baseboard, "SerialNumber"))
+    candidates.append(pick(enclosure, "SerialNumber"))
+    candidates.append(pick(enclosure, "SMBIOSAssetTag"))
+    candidates.append(pick(product, "UUID"))
+
+    for candidate in candidates:
+        value = clean(candidate, default="")
+        if value and value != "UNKNOWN":
+            return value
+
+    return "UNKNOWN"
+
+
+def get_storage_size_physical(client: wmi.WMI) -> str:
+    """
+    Prefer physical disk size (Win32_DiskDrive) over logical partitions.
+    This avoids under-reporting on systems with multiple partitions/drives.
+    """
+
+    try:
+        disks = client.Win32_DiskDrive()
+        total = 0
+        for disk in disks:
+            try:
+                interface_type = clean(getattr(disk, "InterfaceType", None), default="")
+                media_type = clean(getattr(disk, "MediaType", None), default="")
+                if interface_type.upper() == "USB":
+                    continue
+                if "removable" in media_type.lower():
+                    continue
+                total += int(getattr(disk, "Size", 0) or 0)
+            except Exception:
+                continue
+        if total > 0:
+            return format_gb(total)
+    except Exception:
+        pass
+
+    return get_storage_size(client)
 
 
 def get_storage_size(client: wmi.WMI) -> str:
@@ -259,14 +349,64 @@ def get_user_accounts_fallback() -> str:
     return clean(getpass.getuser())
 
 
+def _native_message_box(title: str, message: str) -> None:
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.user32.MessageBoxW(None, str(message), str(title), 0x00000040)
+    except Exception:
+        pass
+
+
+def show_user_message(title: str, message: str, *, error: bool = False) -> None:
+    try:
+        import tkinter as tk  # type: ignore
+        from tkinter import messagebox  # type: ignore
+
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        if error:
+            messagebox.showerror(title, message, parent=root)
+        else:
+            messagebox.showinfo(title, message, parent=root)
+        root.destroy()
+        return
+    except Exception as exc:
+        log_agent_message(f"UI message failed, using native fallback: {exc}")
+
+    _native_message_box(title, message)
+
+
+def install_global_exception_handler(server_url: str) -> None:
+    def handle(exception_type, exception_value, traceback):  # noqa: ANN001
+        try:
+            log_agent_message(f"Unhandled exception: {exception_type.__name__}: {exception_value}")
+        except Exception:
+            pass
+        show_user_message(
+            "Asset Registration",
+            "The agent stopped unexpectedly.\n\n"
+            f"Configured server: {server_url}\n\n"
+            f"Log file: {LOG_FILE}",
+            error=True,
+        )
+
+    sys.excepthook = handle
+
+
 class EmployeeDetailsDialog:
-    def __init__(self) -> None:
+    def __init__(self, *, require: bool = True) -> None:
+        self.require = bool(require)
         self.result = {
             "employee_name": clean(getpass.getuser(), default=""),
             "employee_id": "",
         }
 
     def show(self) -> dict[str, str]:
+        import tkinter as tk  # type: ignore
+        from tkinter import messagebox, ttk  # type: ignore
+
         root = tk.Tk()
         root.configure(bg="#0f172a")
         root.title("Asset Registration")
@@ -277,7 +417,7 @@ class EmployeeDetailsDialog:
         dialog = root
         dialog.title("Asset Registration")
         dialog.configure(bg="#0f172a")
-        dialog.protocol("WM_DELETE_WINDOW", self.on_skip)
+        dialog.protocol("WM_DELETE_WINDOW", self.on_close)
 
         frame = tk.Frame(
             dialog,
@@ -353,20 +493,36 @@ class EmployeeDetailsDialog:
         buttons = tk.Frame(frame, bg="#0f172a")
         buttons.pack(fill="x")
 
-        skip_button = tk.Button(
-            buttons,
-            text="Skip for now",
-            command=self.on_skip,
-            bg="#1e293b",
-            fg="#e2e8f0",
-            activebackground="#334155",
-            activeforeground="#ffffff",
-            relief="flat",
-            padx=14,
-            pady=8,
-            font=("Segoe UI", 9, "bold"),
-        )
-        skip_button.pack(side="left")
+        if self.require:
+            cancel_button = tk.Button(
+                buttons,
+                text="Cancel",
+                command=self.on_cancel,
+                bg="#1e293b",
+                fg="#e2e8f0",
+                activebackground="#334155",
+                activeforeground="#ffffff",
+                relief="flat",
+                padx=14,
+                pady=8,
+                font=("Segoe UI", 9, "bold"),
+            )
+            cancel_button.pack(side="left")
+        else:
+            skip_button = tk.Button(
+                buttons,
+                text="Skip for now",
+                command=self.on_skip,
+                bg="#1e293b",
+                fg="#e2e8f0",
+                activebackground="#334155",
+                activeforeground="#ffffff",
+                relief="flat",
+                padx=14,
+                pady=8,
+                font=("Segoe UI", 9, "bold"),
+            )
+            skip_button.pack(side="left")
 
         continue_button = tk.Button(
             buttons,
@@ -397,6 +553,8 @@ class EmployeeDetailsDialog:
         return self.result
 
     def on_submit(self) -> None:
+        from tkinter import messagebox  # type: ignore
+
         employee_name = self.name_var.get().strip()
         employee_id = self.id_var.get().strip()
 
@@ -417,6 +575,27 @@ class EmployeeDetailsDialog:
         self.dialog.quit()
         self.dialog.destroy()
 
+    def on_close(self) -> None:
+        from tkinter import messagebox  # type: ignore
+
+        if self.require:
+            messagebox.showerror(
+                "Employee Details Required",
+                "Please enter employee name and ID to continue, or click Cancel.",
+                parent=self.dialog,
+            )
+            return
+        self.on_skip()
+
+    def on_cancel(self) -> None:
+        self.result = {
+            "employee_name": "",
+            "employee_id": "",
+            "cancelled": "1",
+        }
+        self.dialog.quit()
+        self.dialog.destroy()
+
     def on_skip(self) -> None:
         self.result = {
             "employee_name": self.name_var.get().strip(),
@@ -426,12 +605,19 @@ class EmployeeDetailsDialog:
         self.dialog.destroy()
 
 
-def prompt_employee_details() -> dict[str, str]:
+def prompt_employee_details(*, require: bool = True) -> dict[str, str]:
     try:
         log_agent_message("Opening employee details dialog.")
-        return EmployeeDetailsDialog().show()
+        result = EmployeeDetailsDialog(require=require).show()
+        if str((result or {}).get("cancelled", "")).strip() == "1":
+            raise UserCancelledError("Employee entry cancelled.")
+        if require and (not result.get("employee_name") or not result.get("employee_id")):
+            raise UserCancelledError("Employee details were not provided.")
+        return result
     except Exception as exc:
         log_agent_message(f"Employee dialog failed: {exc}")
+        if require:
+            raise
         return {
             "employee_name": clean(getpass.getuser(), default=""),
             "employee_id": "",
@@ -439,13 +625,15 @@ def prompt_employee_details() -> dict[str, str]:
 
 
 def get_system_specs() -> dict:
-    employee_details = prompt_employee_details()
+    employee_details = prompt_employee_details(require=DEFAULT_REQUIRE_EMPLOYEE_DETAILS)
     client = None
     system = None
     os_info = None
     processors = []
     products = []
     bios_entries = []
+    baseboards = []
+    enclosures = []
 
     try:
         client = wmi.WMI()
@@ -454,6 +642,8 @@ def get_system_specs() -> dict:
         processors = client.Win32_Processor()
         products = client.Win32_ComputerSystemProduct()
         bios_entries = client.Win32_BIOS()
+        baseboards = client.Win32_BaseBoard()
+        enclosures = client.Win32_SystemEnclosure()
         system = systems[0] if systems else None
         os_info = operating_systems[0] if operating_systems else None
     except Exception as exc:
@@ -464,10 +654,14 @@ def get_system_specs() -> dict:
     fallback_os = fallback.get("os") if isinstance(fallback.get("os"), dict) else {}
     fallback_product = fallback.get("product") if isinstance(fallback.get("product"), dict) else {}
     fallback_bios = fallback.get("bios") if isinstance(fallback.get("bios"), dict) else {}
+    fallback_baseboard = fallback.get("baseboard") if isinstance(fallback.get("baseboard"), dict) else {}
+    fallback_enclosure = fallback.get("enclosure") if isinstance(fallback.get("enclosure"), dict) else {}
     fallback_processors = fallback.get("processors") if isinstance(fallback.get("processors"), list) else []
 
     product = products[0] if products else fallback_product
     bios = bios_entries[0] if bios_entries else fallback_bios
+    baseboard = baseboards[0] if baseboards else fallback_baseboard
+    enclosure = enclosures[0] if enclosures else fallback_enclosure
     primary_processor = processors[0] if processors else (fallback_processors[0] if fallback_processors else None)
 
     cpu_name = clean(getattr(primary_processor, "Name", None) if processors else primary_processor.get("Name"))
@@ -481,9 +675,11 @@ def get_system_specs() -> dict:
         else sum(int((proc or {}).get("NumberOfLogicalProcessors") or 0) for proc in fallback_processors)
     )
 
-    serial_number = clean(
-        (getattr(product, "IdentifyingNumber", None) if products else product.get("IdentifyingNumber"))
-        or (getattr(bios, "SerialNumber", None) if bios_entries else bios.get("SerialNumber"))
+    serial_number = _get_best_serial_number(
+        product if products else product,
+        bios if bios_entries else bios,
+        baseboard if baseboards else baseboard,
+        enclosure if enclosures else enclosure,
     )
     model_number = clean(
         (getattr(product, "Version", None) if products else product.get("Version"))
@@ -491,11 +687,23 @@ def get_system_specs() -> dict:
         or (getattr(system, "SystemFamily", None) if system else fallback_system.get("SystemFamily"))
     )
 
+    os_caption = clean(getattr(os_info, "Caption", None) if os_info else fallback_os.get("Caption"))
+    os_arch = clean(getattr(os_info, "OSArchitecture", None) if os_info else fallback_os.get("OSArchitecture"), default="")
+    os_version = clean(getattr(os_info, "Version", None) if os_info else fallback_os.get("Version"), default="")
+    os_build = clean(getattr(os_info, "BuildNumber", None) if os_info else fallback_os.get("BuildNumber"), default="")
+    os_name = os_caption
+    if os_arch:
+        os_name = f"{os_name} ({os_arch})"
+    if os_version and os_version != "UNKNOWN":
+        os_name = f"{os_name} {os_version}"
+    if os_build and os_build != "UNKNOWN":
+        os_name = f"{os_name} (Build {os_build})"
+
     return {
         "employee_name": employee_details.get("employee_name") or None,
         "employee_id": employee_details.get("employee_id") or None,
         "hostname": clean(platform.node()),
-        "os_name": clean(getattr(os_info, "Caption", None) if os_info else fallback_os.get("Caption")),
+        "os_name": clean(os_name),
         "brand": clean(getattr(system, "Manufacturer", None) if system else fallback_system.get("Manufacturer")),
         "model": clean(getattr(system, "Model", None) if system else fallback_system.get("Model")),
         "model_number": model_number,
@@ -505,7 +713,7 @@ def get_system_specs() -> dict:
         "cores_per_cpu": cores_per_cpu,
         "logical_processors": str(logical_processors) if logical_processors else "UNKNOWN",
         "ram": format_gb(psutil.virtual_memory().total),
-        "storage": get_storage_size(client) if client else format_gb(psutil.disk_usage("C:\\").total),
+        "storage": get_storage_size_physical(client) if client else format_gb(psutil.disk_usage("C:\\").total),
         "network_connection": get_network_connection(client) if client else clean("Wi-Fi" if get_primary_ip() else "UNKNOWN"),
         "os_installation_date": parse_wmi_datetime(getattr(os_info, "InstallDate", None) if os_info else fallback_os.get("InstallDate")),
         "user_accounts": get_user_accounts(client) if client else get_user_accounts_fallback(),
@@ -584,17 +792,11 @@ def format_runtime_error(exc: Exception, server_url: str) -> str:
 
 
 def show_completion_message(title: str, message: str) -> None:
-    try:
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
-        messagebox.showinfo(title, message, parent=root)
-        root.destroy()
-    except Exception as exc:
-        log_agent_message(f"Completion message failed: {exc}")
+    show_user_message(title, message, error=False)
 
 
 def run(server_url: str, retry_seconds: int, max_retries: int, hide_console: bool) -> None:
+    install_global_exception_handler(server_url)
     try:
         server_url = validate_server_url(server_url)
     except Exception as exc:
@@ -608,6 +810,9 @@ def run(server_url: str, retry_seconds: int, max_retries: int, hide_console: boo
 
     try:
         payload = get_system_specs()
+    except UserCancelledError:
+        show_user_message("Asset Registration", "Registration was cancelled. No data was uploaded.", error=False)
+        return
     except Exception as exc:
         log_agent_message(f"System collection failed: {exc}")
         show_completion_message(
@@ -652,10 +857,28 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 if __name__ == "__main__":
-    args = parse_args(sys.argv[1:])
-    run(
-        server_url=str(args.server).rstrip("/"),
-        retry_seconds=int(args.retry_seconds),
-        max_retries=int(args.max_retries),
-        hide_console=not bool(args.no_hide_console),
-    )
+    try:
+        args = parse_args(sys.argv[1:])
+        run(
+            server_url=str(args.server).rstrip("/"),
+            retry_seconds=int(args.retry_seconds),
+            max_retries=int(args.max_retries),
+            hide_console=not bool(args.no_hide_console),
+        )
+    except UserCancelledError:
+        show_user_message("Asset Registration", "Registration was cancelled. No data was uploaded.", error=False)
+        raise
+    except BaseException as exc:
+        try:
+            log_agent_message(f"Fatal startup error: {exc}")
+            log_agent_message(traceback.format_exc())
+        except Exception:
+            pass
+        show_user_message(
+            "Asset Registration",
+            "The agent failed to start.\n\n"
+            f"Details: {exc}\n\n"
+            f"Log file: {LOG_FILE}",
+            error=True,
+        )
+        raise

@@ -3,7 +3,7 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
-from jose import jwt, JWTError
+from jose import JWTError, jwt
 from passlib.context import CryptContext
 
 # ==================================================
@@ -16,7 +16,6 @@ load_dotenv()
 # PASSWORD HASHING
 # ==================================================
 
-# PBKDF2 avoids bcrypt issues in Docker/Linux
 pwd_context = CryptContext(
     schemes=["pbkdf2_sha256"],
     deprecated="auto",
@@ -49,8 +48,11 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(
 
 def verify_password(
     plain_password: str,
-    hashed_password: str,
+    hashed_password: str | None,
 ) -> bool:
+
+    if not hashed_password:
+        return False
 
     try:
         return pwd_context.verify(
@@ -64,7 +66,7 @@ def verify_password(
 
 def hash_password(password: str) -> str:
 
-    return pwd_context.hash(password)
+    return pwd_context.hash(password.strip())
 
 
 # ==================================================
@@ -83,25 +85,21 @@ def create_access_token(data: dict) -> str:
         "exp": expire,
     })
 
-    encoded_jwt = jwt.encode(
+    return jwt.encode(
         to_encode,
         SECRET_KEY,
         algorithm=ALGORITHM,
     )
 
-    return encoded_jwt
-
 
 def decode_access_token(token: str) -> dict:
 
     try:
-        payload = jwt.decode(
+        return jwt.decode(
             token,
             SECRET_KEY,
             algorithms=[ALGORITHM],
         )
 
-        return payload
-
-    except JWTError:
-        raise Exception("Invalid token")
+    except JWTError as exc:
+        raise Exception("Invalid token") from exc

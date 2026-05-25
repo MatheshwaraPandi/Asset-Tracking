@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['D:\\Asset-Mgmt-12.5.26\\asset-track\\Asset-Tracking\\agent\\agent.py'],
+    ['C:\\Users\\SVaaN Tech\\Desktop\\asset-track\\Asset-Tracking\\agent\\agent.py'],
     pathex=[],
     binaries=[],
     datas=[],

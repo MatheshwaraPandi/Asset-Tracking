@@ -75,29 +75,75 @@ def create_asset(
     ),
 ):
 
+    normalized_email = (
+        asset.email.lower().strip()
+        if asset.email
+        else None
+    )
+
+    normalized_username = (
+        asset.employee_username.lower().strip()
+        if asset.employee_username
+        else None
+    )
+
+    hashed_password = (
+        security.hash_password(
+            asset.employee_password.strip()
+        )
+        if asset.employee_password
+        else None
+    )
+
     db_asset = models.Asset(
-        employee_name=asset.employee_name,
-        employee_id=asset.employee_id,
-        email=(
-            asset.email.lower().strip()
-            if asset.email
+        employee_name=(
+            asset.employee_name.strip()
+            if asset.employee_name
             else None
         ),
-        employee_username=asset.employee_username,
-        employee_password_hash=(
-            security.hash_password(
-                asset.employee_password
-            )
-            if asset.employee_password
+        employee_id=(
+            asset.employee_id.strip()
+            if asset.employee_id
             else None
         ),
-        department=asset.department,
-        location=asset.location,
-        laptop_no=asset.laptop_no,
-        charger_no=asset.charger_no,
-        mouse_no=asset.mouse_no,
-        headset_no=asset.headset_no,
-        other_devices=asset.other_devices,
+        email=normalized_email,
+        employee_username=normalized_username,
+        employee_password_hash=hashed_password,
+        department=(
+            asset.department.strip()
+            if asset.department
+            else None
+        ),
+        location=(
+            asset.location.strip()
+            if asset.location
+            else None
+        ),
+        laptop_no=(
+            asset.laptop_no.strip()
+            if asset.laptop_no
+            else None
+        ),
+        charger_no=(
+            asset.charger_no.strip()
+            if asset.charger_no
+            else None
+        ),
+        mouse_no=(
+            asset.mouse_no.strip()
+            if asset.mouse_no
+            else None
+        ),
+        headset_no=(
+            asset.headset_no.strip()
+            if asset.headset_no
+            else None
+        ),
+        other_devices=(
+            asset.other_devices.strip()
+            if asset.other_devices
+            else None
+        ),
         is_active=True,
     )
 
@@ -134,24 +180,80 @@ def update_asset(
             detail="Asset not found",
         )
 
-    asset.employee_name = payload.employee_name
-    asset.employee_id = payload.employee_id
-    asset.email = payload.email
-    asset.employee_username = payload.employee_username
-    asset.department = payload.department
-    asset.location = payload.location
-    asset.laptop_no = payload.laptop_no
-    asset.charger_no = payload.charger_no
-    asset.mouse_no = payload.mouse_no
-    asset.headset_no = payload.headset_no
-    asset.other_devices = payload.other_devices
+    asset.employee_name = (
+        payload.employee_name.strip()
+        if payload.employee_name
+        else None
+    )
+
+    asset.employee_id = (
+        payload.employee_id.strip()
+        if payload.employee_id
+        else None
+    )
+
+    asset.email = (
+        payload.email.lower().strip()
+        if payload.email
+        else None
+    )
+
+    asset.employee_username = (
+        payload.employee_username.lower().strip()
+        if payload.employee_username
+        else None
+    )
+
+    asset.department = (
+        payload.department.strip()
+        if payload.department
+        else None
+    )
+
+    asset.location = (
+        payload.location.strip()
+        if payload.location
+        else None
+    )
+
+    asset.laptop_no = (
+        payload.laptop_no.strip()
+        if payload.laptop_no
+        else None
+    )
+
+    asset.charger_no = (
+        payload.charger_no.strip()
+        if payload.charger_no
+        else None
+    )
+
+    asset.mouse_no = (
+        payload.mouse_no.strip()
+        if payload.mouse_no
+        else None
+    )
+
+    asset.headset_no = (
+        payload.headset_no.strip()
+        if payload.headset_no
+        else None
+    )
+
+    asset.other_devices = (
+        payload.other_devices.strip()
+        if payload.other_devices
+        else None
+    )
 
     if payload.employee_password:
+
         asset.employee_password_hash = security.hash_password(
-            payload.employee_password
+            payload.employee_password.strip()
         )
 
     db.commit()
+
     db.refresh(asset)
 
     return asset
@@ -181,6 +283,7 @@ def update_asset_status(
     asset.is_active = payload.is_active
 
     db.commit()
+
     db.refresh(asset)
 
     return asset
@@ -274,20 +377,37 @@ def update_asset_credentials(
         )
 
     if payload.employee_username is not None:
-        asset.employee_username = payload.employee_username
+
+        asset.employee_username = (
+            payload.employee_username.lower().strip()
+            if payload.employee_username
+            else None
+        )
 
     if payload.email is not None:
-        asset.email = payload.email.lower().strip()
+
+        asset.email = (
+            payload.email.lower().strip()
+            if payload.email
+            else None
+        )
 
     if payload.laptop_username is not None:
-        asset.laptop_username = payload.laptop_username
+
+        asset.laptop_username = (
+            payload.laptop_username.strip()
+            if payload.laptop_username
+            else None
+        )
 
     if payload.employee_password:
+
         asset.employee_password_hash = security.hash_password(
-            payload.employee_password
+            payload.employee_password.strip()
         )
 
     db.commit()
+
     db.refresh(asset)
 
     return {
@@ -323,8 +443,15 @@ def get_asset_tracking(
             detail="Asset not found",
         )
 
-    status_history = crud.get_asset_status_history(db, asset_id=asset_id)
-    assignment_history = crud.get_asset_assignment_history(db, asset_id=asset_id)
+    status_history = crud.get_asset_status_history(
+        db,
+        asset_id=asset_id,
+    )
+
+    assignment_history = crud.get_asset_assignment_history(
+        db,
+        asset_id=asset_id,
+    )
 
     return {
         "asset": asset,
@@ -395,7 +522,10 @@ def update_asset_components(
     ),
 ):
 
-    asset = crud.get_asset_by_id(db, asset_id)
+    asset = crud.get_asset_by_id(
+        db,
+        asset_id,
+    )
 
     if not asset:
         raise HTTPException(
@@ -416,6 +546,7 @@ def update_asset_components(
         asset.storage = payload.get("storage")
 
     db.commit()
+
     db.refresh(asset)
 
     return {
@@ -445,4 +576,3 @@ def public_asset(
         )
 
     return asset
-

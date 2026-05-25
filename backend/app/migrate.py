@@ -1,8 +1,78 @@
-﻿from sqlalchemy import text
+from sqlalchemy import text
 
 
-def ensure_sqlite_columns(engine) -> None:
-    if not str(engine.url).startswith("sqlite"):
+def _ensure_postgres_columns(engine) -> None:
+    if engine.url.get_backend_name() not in {"postgresql", "postgres"}:
+        return
+
+    def table_exists(conn, table_name: str) -> bool:
+        row = conn.execute(
+            text(
+                """
+                SELECT 1
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                  AND table_name = :table_name
+                LIMIT 1
+                """
+            ),
+            {"table_name": table_name},
+        ).first()
+        return row is not None
+
+    def column_exists(conn, table_name: str, column_name: str) -> bool:
+        row = conn.execute(
+            text(
+                """
+                SELECT 1
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = :table_name
+                  AND column_name = :column_name
+                LIMIT 1
+                """
+            ),
+            {"table_name": table_name, "column_name": column_name},
+        ).first()
+        return row is not None
+
+    with engine.begin() as conn:
+        # If tables don't exist yet, SQLAlchemy's create_all will create them.
+        if table_exists(conn, "assets"):
+            if not column_exists(conn, "assets", "created_at"):
+                conn.execute(
+                    text(
+                        "ALTER TABLE public.assets "
+                        "ADD COLUMN created_at TIMESTAMP NOT NULL DEFAULT NOW()"
+                    )
+                )
+            if not column_exists(conn, "assets", "last_updated"):
+                conn.execute(
+                    text(
+                        "ALTER TABLE public.assets "
+                        "ADD COLUMN last_updated TIMESTAMP NOT NULL DEFAULT NOW()"
+                    )
+                )
+
+        if table_exists(conn, "asset_components"):
+            if not column_exists(conn, "asset_components", "created_at"):
+                conn.execute(
+                    text(
+                        "ALTER TABLE public.asset_components "
+                        "ADD COLUMN created_at TIMESTAMP NOT NULL DEFAULT NOW()"
+                    )
+                )
+            if not column_exists(conn, "asset_components", "last_updated"):
+                conn.execute(
+                    text(
+                        "ALTER TABLE public.asset_components "
+                        "ADD COLUMN last_updated TIMESTAMP NOT NULL DEFAULT NOW()"
+                    )
+                )
+
+
+def _ensure_sqlite_columns(engine) -> None:
+    if engine.url.get_backend_name() != "sqlite":
         return
 
     with engine.begin() as conn:
@@ -166,3 +236,14 @@ def ensure_sqlite_columns(engine) -> None:
         for name, sql_type in desired.items():
             if name not in existing:
                 conn.execute(text(f"ALTER TABLE assets ADD COLUMN {name} {sql_type}"))
+
+
+def ensure_schema_columns(engine) -> None:
+    """
+    Lightweight schema alignment for deployments without Alembic.
+
+    This avoids runtime 500s when the DB is older than the SQLAlchemy models.
+    """
+
+    _ensure_sqlite_columns(engine)
+    _ensure_postgres_columns(engine)

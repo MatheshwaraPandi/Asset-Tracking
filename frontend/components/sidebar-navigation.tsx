@@ -36,6 +36,13 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
       show: true,
     },
     {
+      label: "Assets",
+      href: "/assets",
+      icon: Users,
+      description: "Assignees & details",
+      show: isAdmin,
+    },
+    {
       label: "Asset Management",
       href: "/admin",
       icon: Package,

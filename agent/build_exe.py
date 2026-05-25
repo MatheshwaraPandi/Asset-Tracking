@@ -15,7 +15,7 @@ ENTRYPOINT = BASE_DIR / "agent.py"
 ENV_TEMPLATE = BASE_DIR / "agent.env.example"
 
 
-def build() -> Path:
+def build(*, console: bool = False) -> Path:
     workpath = BUILD_ROOT / "build"
     distpath = BUILD_ROOT / "dist"
     specpath = BASE_DIR
@@ -23,12 +23,13 @@ def build() -> Path:
     for path in (workpath, distpath, DIST_TARGET):
         path.mkdir(parents=True, exist_ok=True)
 
+    mode_flag = "--console" if console else "--noconsole"
     PyInstaller.__main__.run(
         [
             str(ENTRYPOINT),
             "--onefile",
-            "--noconsole",
-            f"--name={EXE_NAME}",
+            mode_flag,
+            f"--name={EXE_NAME}{'_console' if console else ''}",
             "--clean",
             f"--workpath={workpath}",
             f"--distpath={distpath}",
@@ -36,9 +37,9 @@ def build() -> Path:
         ]
     )
 
-    built_exe = distpath / f"{EXE_NAME}.exe"
+    built_exe = distpath / f"{EXE_NAME}{'_console' if console else ''}.exe"
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    final_exe = DIST_TARGET / f"{EXE_NAME}_{timestamp}.exe"
+    final_exe = DIST_TARGET / f"{EXE_NAME}{'_console' if console else ''}_{timestamp}.exe"
     shutil.copy2(built_exe, final_exe)
 
     if ENV_TEMPLATE.exists():
@@ -48,5 +49,6 @@ def build() -> Path:
 
 
 if __name__ == "__main__":
-    output = build()
+    console = os.getenv("RMM_AGENT_BUILD_CONSOLE", "0").strip().lower() in {"1", "true", "yes", "on"}
+    output = build(console=console)
     print(output)
