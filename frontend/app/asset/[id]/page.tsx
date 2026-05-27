@@ -42,7 +42,7 @@ export default async function AssetPage(props: PageProps) {
   const asset = await getAsset(id, session.accessToken);
   if (!asset) {
     return (
-      <main className="min-h-screen bg-theme-background px-4 py-10 text-theme-foreground">
+      <main className="min-h-screen px-4 py-10">
         <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-950/30 p-6">
           <h1 className="text-2xl font-black">Asset not found</h1>
           <p className="mt-2 text-slate-300">This asset is unavailable or you do not have access.</p>
@@ -59,7 +59,7 @@ export default async function AssetPage(props: PageProps) {
   const isAuthenticated = Boolean(session?.accessToken);
 
   return (
-    <main className="min-h-screen bg-theme-background px-4 py-10 text-theme-foreground">
+    <main className="min-h-screen px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="rounded-2xl border border-slate-800 bg-slate-950/30 p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-sky-300">

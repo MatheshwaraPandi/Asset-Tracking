@@ -164,6 +164,26 @@ class Asset(Base):
         default=True,
     )
 
+    inactive_reason = Column(
+        String,
+        nullable=True,
+    )
+
+    inactive_reason_detail = Column(
+        String,
+        nullable=True,
+    )
+
+    inactive_reason_updated_at = Column(
+        DateTime,
+        nullable=True,
+    )
+
+    inactive_reason_updated_by = Column(
+        String,
+        nullable=True,
+    )
+
     # ==================================================
     # TIMESTAMPS
     # ==================================================

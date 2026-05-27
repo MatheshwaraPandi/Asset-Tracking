@@ -128,6 +128,8 @@ class AssetServiceUpdate(BaseModel):
 class AssetStatusUpdate(BaseModel):
 
     is_active: bool
+    inactive_reason: Optional[str] = None
+    inactive_reason_detail: Optional[str] = None
 
 
 # =========================================================
@@ -223,6 +225,10 @@ class AssetOut(BaseModel):
     asset_status_last_updated_by: Optional[str] = None
 
     is_active: bool = True
+    inactive_reason: Optional[str] = None
+    inactive_reason_detail: Optional[str] = None
+    inactive_reason_updated_at: Optional[datetime] = None
+    inactive_reason_updated_by: Optional[str] = None
 
     assignment_status: Optional[str] = None
     assignment_status_date: Optional[str] = None
@@ -347,6 +353,13 @@ class EmployeeLogin(BaseModel):
 
     login: str
     password: str
+
+
+class EmployeeChangePassword(BaseModel):
+
+    login: str
+    old_password: str
+    new_password: str
 
 
 class ForgotPasswordRequest(BaseModel):

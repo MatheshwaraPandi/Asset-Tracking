@@ -26,6 +26,8 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
   const [isOpen, setIsOpen] = useState(false);
 
   const isAdmin = userRole === "admin" || userRole === "hr";
+  const toggleOpen = () => setIsOpen((prev) => !prev);
+  const close = () => setIsOpen(false);
 
   const navigationItems = [
     {
@@ -75,7 +77,7 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
     <>
       {/* Mobile Menu Button */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={toggleOpen}
         className="hrms-btn fixed top-4 left-4 z-50 p-2 md:hidden"
       >
         {isOpen ? <X size={20} /> : <Menu size={20} />}
@@ -127,7 +129,7 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
                 <Link
                   key={index}
                   href={item.href || "#"}
-                  onClick={() => setIsOpen(false)}
+                  onClick={close}
                   className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all"
                   style={
                     isCurrentActive
@@ -159,12 +161,12 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
       </aside>
 
       {/* Overlay for mobile */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 md:hidden"
-          onClick={() => setIsOpen(false)}
-        />
-      )}
-    </>
-  );
-}
+       {isOpen && (
+         <div
+           className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 md:hidden"
+           onClick={close}
+         />
+       )}
+     </>
+   );
+ }

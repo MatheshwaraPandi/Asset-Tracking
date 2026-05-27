@@ -51,6 +51,10 @@ export type Asset = {
   asset_status_last_updated_at?: string | null;
   asset_status_last_updated_by?: string | null;
   is_active?: boolean;
+  inactive_reason?: string | null;
+  inactive_reason_detail?: string | null;
+  inactive_reason_updated_at?: string | null;
+  inactive_reason_updated_by?: string | null;
   assignment_status?: string | null;
   assignment_status_date?: string | null;
   assignment_status_last_updated_at?: string | null;

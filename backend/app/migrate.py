@@ -53,6 +53,34 @@ def _ensure_postgres_columns(engine) -> None:
                         "ADD COLUMN last_updated TIMESTAMP NOT NULL DEFAULT NOW()"
                     )
                 )
+            if not column_exists(conn, "assets", "inactive_reason"):
+                conn.execute(
+                    text(
+                        "ALTER TABLE public.assets "
+                        "ADD COLUMN inactive_reason TEXT"
+                    )
+                )
+            if not column_exists(conn, "assets", "inactive_reason_detail"):
+                conn.execute(
+                    text(
+                        "ALTER TABLE public.assets "
+                        "ADD COLUMN inactive_reason_detail TEXT"
+                    )
+                )
+            if not column_exists(conn, "assets", "inactive_reason_updated_at"):
+                conn.execute(
+                    text(
+                        "ALTER TABLE public.assets "
+                        "ADD COLUMN inactive_reason_updated_at TIMESTAMP"
+                    )
+                )
+            if not column_exists(conn, "assets", "inactive_reason_updated_by"):
+                conn.execute(
+                    text(
+                        "ALTER TABLE public.assets "
+                        "ADD COLUMN inactive_reason_updated_by TEXT"
+                    )
+                )
 
         if table_exists(conn, "asset_components"):
             if not column_exists(conn, "asset_components", "created_at"):
@@ -206,6 +234,10 @@ def _ensure_sqlite_columns(engine) -> None:
             "assignment_status_last_updated_at": "TEXT",
             "assignment_status_last_updated_by": "TEXT",
             "is_active": "INTEGER DEFAULT 1",
+            "inactive_reason": "TEXT",
+            "inactive_reason_detail": "TEXT",
+            "inactive_reason_updated_at": "TEXT",
+            "inactive_reason_updated_by": "TEXT",
             "last_updated": "TEXT",
         }
 

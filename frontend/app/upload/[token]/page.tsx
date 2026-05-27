@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import { Camera, Image as ImageIcon, UploadCloud } from "lucide-react";
 
 import { getBackendBaseUrl } from "@/lib/backend-url";
+import { prepareUploadImage } from "@/lib/image-processing";
 
 type UploadInfo = {
   id: number;
@@ -35,6 +37,8 @@ export default function UploadPage() {
   const [mouse, setMouse] = useState<File | null>(null);
   const [charger, setCharger] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [autoUpload, setAutoUpload] = useState(true);
+  const [uploadingField, setUploadingField] = useState<null | "laptop_front" | "laptop_rear" | "mouse" | "charger">(null);
 
   const anySelected = useMemo(
     () => Boolean(laptopFront || laptopRear || mouse || charger),
@@ -69,6 +73,51 @@ export default function UploadPage() {
 
     run();
   }, [token]);
+
+  const uploadField = async (
+    field: "laptop_front" | "laptop_rear" | "mouse" | "charger",
+    file: File
+  ) => {
+    if (!token) return;
+    setUploading(true);
+    setUploadingField(field);
+    setError("");
+    setSuccess("");
+
+    try {
+      const form = new FormData();
+      form.append(field, file);
+
+      const res = await fetch(
+        `${getBackendBaseUrl()}/public/upload/${encodeURIComponent(token)}`,
+        {
+          method: "POST",
+          body: form,
+        }
+      );
+
+      if (!res.ok) {
+        const text = await res.text();
+        setError(text || "Upload failed.");
+        return;
+      }
+
+      const updated = (await res.json()) as UploadInfo;
+      setInfo((prev) => (prev ? { ...prev, ...updated } : updated));
+      setSuccess("Uploaded successfully.");
+    } catch {
+      setError("Upload failed. Please try again.");
+    } finally {
+      setUploading(false);
+      setUploadingField(null);
+    }
+  };
+
+  const processImage = async (file: File) =>
+    prepareUploadImage(file, {
+      maxBytes: 2 * 1024 * 1024, // 2MB (industry-typical for mobile uploads)
+      maxDimension: 1600, // good balance for asset photos
+    });
 
   const handleUpload = async () => {
     if (!token) return;
@@ -118,7 +167,7 @@ export default function UploadPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0B0F1A] px-4 py-10 text-white">
+    <main className="min-h-screen px-4 py-10">
       <div className="mx-auto max-w-2xl space-y-6">
         <header className="rounded-2xl border border-slate-800 bg-slate-950/30 p-6">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-sky-300">
@@ -162,79 +211,81 @@ export default function UploadPage() {
               </div>
             </div>
 
-            <div className="mt-6 grid gap-4">
-              <label className="space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                  Laptop front view
-                </div>
-                <div className="grid gap-2">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setLaptopFront(e.target.files?.[0] ?? null)}
-                  />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(e) => setLaptopFront(e.target.files?.[0] ?? null)}
-                  />
-                </div>
+            <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-200">
+              <label className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={autoUpload}
+                  onChange={(e) => setAutoUpload(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span className="font-semibold">Auto-upload after camera capture</span>
               </label>
-              <label className="space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                  Laptop rear view
-                </div>
-                <div className="grid gap-2">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setLaptopRear(e.target.files?.[0] ?? null)}
-                  />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(e) => setLaptopRear(e.target.files?.[0] ?? null)}
-                  />
-                </div>
-              </label>
-              <label className="space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                  Mouse image
-                </div>
-                <div className="grid gap-2">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setMouse(e.target.files?.[0] ?? null)}
-                  />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(e) => setMouse(e.target.files?.[0] ?? null)}
-                  />
-                </div>
-              </label>
-              <label className="space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                  Laptop charger image
-                </div>
-                <div className="grid gap-2">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setCharger(e.target.files?.[0] ?? null)}
-                  />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(e) => setCharger(e.target.files?.[0] ?? null)}
-                  />
-                </div>
-              </label>
+              <p className="text-xs text-slate-400">
+                Use “Take photo” on mobile to capture with the camera and upload instantly.
+              </p>
+            </div>
+
+            <div className="mt-4 grid gap-4">
+              <ImageInputCard
+                title="Laptop front view"
+                selectedName={laptopFront?.name ?? ""}
+                disabled={uploading}
+                busy={uploadingField === "laptop_front"}
+                onPick={async (file, source) => {
+                  const processed = await processImage(file);
+                  setLaptopFront(processed);
+                  if (autoUpload && source === "camera") {
+                    await uploadField("laptop_front", processed);
+                    setLaptopFront(null);
+                  }
+                }}
+              />
+
+              <ImageInputCard
+                title="Laptop rear view"
+                selectedName={laptopRear?.name ?? ""}
+                disabled={uploading}
+                busy={uploadingField === "laptop_rear"}
+                onPick={async (file, source) => {
+                  const processed = await processImage(file);
+                  setLaptopRear(processed);
+                  if (autoUpload && source === "camera") {
+                    await uploadField("laptop_rear", processed);
+                    setLaptopRear(null);
+                  }
+                }}
+              />
+
+              <ImageInputCard
+                title="Mouse image"
+                selectedName={mouse?.name ?? ""}
+                disabled={uploading}
+                busy={uploadingField === "mouse"}
+                onPick={async (file, source) => {
+                  const processed = await processImage(file);
+                  setMouse(processed);
+                  if (autoUpload && source === "camera") {
+                    await uploadField("mouse", processed);
+                    setMouse(null);
+                  }
+                }}
+              />
+
+              <ImageInputCard
+                title="Laptop charger image"
+                selectedName={charger?.name ?? ""}
+                disabled={uploading}
+                busy={uploadingField === "charger"}
+                onPick={async (file, source) => {
+                  const processed = await processImage(file);
+                  setCharger(processed);
+                  if (autoUpload && source === "camera") {
+                    await uploadField("charger", processed);
+                    setCharger(null);
+                  }
+                }}
+              />
             </div>
 
             <button
@@ -242,7 +293,8 @@ export default function UploadPage() {
               disabled={uploading}
               className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-sky-600 px-4 py-3 text-sm font-black text-white hover:bg-sky-500 disabled:opacity-60"
             >
-              {uploading ? "Uploading..." : "Upload images"}
+              <UploadCloud className="mr-2" size={18} />
+              {uploading ? "Uploading..." : "Upload selected images"}
             </button>
 
             <p className="mt-3 text-xs text-slate-400">
@@ -252,5 +304,65 @@ export default function UploadPage() {
         ) : null}
       </div>
     </main>
+  );
+}
+
+function ImageInputCard({
+  title,
+  selectedName,
+  disabled,
+  busy,
+  onPick,
+}: {
+  title: string;
+  selectedName: string;
+  disabled: boolean;
+  busy: boolean;
+  onPick: (file: File, source: "camera" | "file") => Promise<void> | void;
+}) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{title}</div>
+      <div className="mt-2 text-xs text-slate-300">
+        {busy ? "Uploading..." : selectedName ? `Selected: ${selectedName}` : "No image selected yet."}
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm font-semibold hover:bg-black/30">
+          <Camera size={16} />
+          Take photo
+          <input
+            disabled={disabled}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            onChange={async (e) => {
+              const file = e.target.files?.[0] ?? null;
+              e.target.value = "";
+              if (!file) return;
+              await onPick(file, "camera");
+            }}
+          />
+        </label>
+
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm font-semibold hover:bg-black/30">
+          <ImageIcon size={16} />
+          Choose file
+          <input
+            disabled={disabled}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={async (e) => {
+              const file = e.target.files?.[0] ?? null;
+              e.target.value = "";
+              if (!file) return;
+              await onPick(file, "file");
+            }}
+          />
+        </label>
+      </div>
+    </div>
   );
 }

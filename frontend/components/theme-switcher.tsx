@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Laptop, MoonStar, SunMedium } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Monitor, MoonStar, SunMedium } from "lucide-react";
 
 const STORAGE_KEY = "asset-rmm-theme";
 export type ThemeOption = "system" | "light" | "dark";
@@ -9,9 +9,9 @@ export type ThemeOption = "system" | "light" | "dark";
 const options: Array<{
   value: ThemeOption;
   label: string;
-  icon: typeof Laptop;
+  icon: typeof Monitor;
 }> = [
-  { value: "system", label: "System", icon: Laptop },
+  { value: "system", label: "System", icon: Monitor },
   { value: "light", label: "Light", icon: SunMedium },
   { value: "dark", label: "Dark", icon: MoonStar },
 ];
@@ -25,10 +25,7 @@ function applyTheme(theme: ThemeOption) {
   const root = document.documentElement;
   root.dataset.theme = activeTheme;
   root.dataset.themeMode = theme;
-}
-
-function subscribe() {
-  return () => {};
+  root.classList.toggle("dark", activeTheme === "dark");
 }
 
 export default function ThemeSwitcher() {
@@ -38,7 +35,12 @@ export default function ThemeSwitcher() {
     }
     return (window.localStorage.getItem(STORAGE_KEY) as ThemeOption | null) ?? "system";
   });
-  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, theme);
@@ -63,15 +65,15 @@ export default function ThemeSwitcher() {
         suppressHydrationWarning
         className="rounded-[22px] border border-white/10 bg-[color:var(--surface)] p-1.5 shadow-[0_18px_60px_rgba(15,23,42,0.28)] backdrop-blur-xl"
       >
-      <div className="flex items-center gap-1">
-        {options.map(({ value, label, icon: Icon }) => (
-          <span
-            key={value}
-            className="inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-xs font-semibold"
-            style={{ color: "var(--button-idle-text)" }}
-          >
-            <Icon size={14} />
-            <span className="hidden sm:inline">{label}</span>
+        <div className="flex items-center gap-1">
+          {options.map(({ value, label, icon: Icon }) => (
+            <span
+              key={value}
+              className="inline-flex items-center gap-2 rounded-full px-2.5 py-2 text-xs font-semibold"
+              style={{ color: "var(--button-idle-text)" }}
+            >
+              <Icon size={12} />
+              <span className="hidden sm:inline">{label}</span>
             </span>
           ))}
         </div>
@@ -92,7 +94,7 @@ export default function ThemeSwitcher() {
               key={value}
               type="button"
               onClick={() => setTheme(value)}
-              className="inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-xs font-semibold transition"
+              className="inline-flex items-center gap-2 rounded-full px-2.5 py-2 text-xs font-semibold transition"
               style={
                 active
                   ? {
@@ -107,7 +109,7 @@ export default function ThemeSwitcher() {
               aria-pressed={active}
               aria-label={`Switch to ${label.toLowerCase()} theme`}
             >
-              <Icon size={14} />
+              <Icon size={12} />
               <span className="hidden sm:inline">{label}</span>
             </button>
           );

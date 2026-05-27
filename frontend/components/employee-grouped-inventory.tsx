@@ -8,9 +8,26 @@ interface EmployeeGroupedInventoryProps {
   assets: Asset[];
   onAssetSelect: (asset: Asset) => void;
   selectedAssetId: number | null;
-  onAssetStatusToggle: (assetId: number, isActive: boolean) => Promise<void>;
+  onAssetStatusToggle: (
+    assetId: number,
+    isActive: boolean,
+    inactiveReason?: { inactive_reason: string; inactive_reason_detail?: string }
+  ) => Promise<void>;
   isTogglingStatus: boolean;
 }
+
+const INACTIVE_REASON_OPTIONS = [
+  "Relieved",
+  "Resigned",
+  "Terminated",
+  "On Leave",
+  "Transferred",
+  "Inactive - Temporary",
+  "Asset Returned",
+  "Asset Lost/Stolen",
+  "Asset Damaged",
+  "Other",
+] as const;
 
 export default function EmployeeGroupedInventory({
   assets,
@@ -20,6 +37,9 @@ export default function EmployeeGroupedInventory({
   isTogglingStatus,
 }: EmployeeGroupedInventoryProps) {
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const [pendingInactive, setPendingInactive] = useState<null | { assetId: number; label: string }>(null);
+  const [inactiveReason, setInactiveReason] = useState<(typeof INACTIVE_REASON_OPTIONS)[number]>("Relieved");
+  const [inactiveReasonDetail, setInactiveReasonDetail] = useState("");
 
   const isAssetActive = (value: unknown) => {
     if (value === false) return false;
@@ -100,7 +120,7 @@ export default function EmployeeGroupedInventory({
                   }`}
                 />
                 <div className="text-left min-w-0 flex-1">
-                  <div className="text-base font-bold text-white truncate">
+                  <div className="text-base font-bold text-[color:var(--text-strong)] truncate">
                     {group.name}
                   </div>
                   <div className="text-xs text-slate-400 mt-0.5">
@@ -140,7 +160,7 @@ export default function EmployeeGroupedInventory({
                         onClick={() => onAssetSelect(asset)}
                         className="flex-1 text-left min-w-0"
                       >
-                        <div className="text-sm font-semibold text-white truncate">
+                        <div className="text-sm font-semibold text-[color:var(--text-strong)] truncate">
                           {asset.laptop_no || `Asset #${asset.id}`}
                         </div>
                         <div className="text-xs text-slate-400 mt-1">
@@ -155,6 +175,15 @@ export default function EmployeeGroupedInventory({
                       <button
                         onClick={async (e) => {
                           e.stopPropagation();
+                          if (isActive) {
+                            setPendingInactive({
+                              assetId: asset.id,
+                              label: asset.laptop_no || asset.serial_number || `Asset #${asset.id}`,
+                            });
+                            setInactiveReason("Relieved");
+                            setInactiveReasonDetail("");
+                            return;
+                          }
                           await onAssetStatusToggle(asset.id, !isActive);
                         }}
                         disabled={isTogglingStatus}
@@ -179,6 +208,80 @@ export default function EmployeeGroupedInventory({
           </div>
         );
       })}
+
+      {pendingInactive ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-950 p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                  Deactivate asset
+                </div>
+            <div className="mt-2 text-lg font-black text-[color:var(--text-strong)]">{pendingInactive.label}</div>
+                <p className="mt-2 text-sm text-slate-300">
+                  Select a reason for marking this asset inactive.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              <label className="block space-y-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Reason</span>
+                <select
+                  value={inactiveReason}
+                  onChange={(e) =>
+                    setInactiveReason(e.target.value as (typeof INACTIVE_REASON_OPTIONS)[number])
+                  }
+                  className="hrms-input px-4 py-3 text-sm"
+                >
+                  {INACTIVE_REASON_OPTIONS.map((reason) => (
+                    <option key={reason} value={reason}>
+                      {reason}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Notes (optional)
+                </span>
+                <textarea
+                  value={inactiveReasonDetail}
+                  onChange={(e) => setInactiveReasonDetail(e.target.value)}
+                  placeholder="Add any additional context (ticket number, remarks...)"
+                  rows={3}
+                  className="hrms-input px-4 py-3 text-sm"
+                />
+              </label>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setPendingInactive(null)}
+                className="inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold hover:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isTogglingStatus}
+                onClick={async () => {
+                  await onAssetStatusToggle(pendingInactive.assetId, false, {
+                    inactive_reason: inactiveReason,
+                    inactive_reason_detail: inactiveReasonDetail.trim() || undefined,
+                  });
+                  setPendingInactive(null);
+                }}
+                className="inline-flex items-center justify-center rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-60"
+              >
+                Deactivate
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

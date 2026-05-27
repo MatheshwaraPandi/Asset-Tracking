@@ -17,6 +17,7 @@ const themeInitScript = `
     : stored;
   document.documentElement.dataset.theme = resolved;
   document.documentElement.dataset.themeMode = stored;
+  document.documentElement.classList.toggle("dark", resolved === "dark");
 })();
 `;
 
@@ -27,7 +28,7 @@ export default async function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
-      <body className="min-h-full bg-theme-background text-theme-foreground transition-colors duration-300">
+      <body className="min-h-full transition-colors duration-300">
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <main className="min-h-full">{children}</main>
         <div className="fixed bottom-5 left-5 z-50">

@@ -22,6 +22,7 @@ import {
 import { getBackendOrigin, getBackendBaseUrl } from "@/lib/backend-url";
 import type { Asset } from "@/lib/asset";
 import { formatValue, getAssetDisplayName } from "@/lib/asset";
+import { prepareUploadImage } from "@/lib/image-processing";
 
 type EmployeeAssetEditorProps = {
   accessToken: string;
@@ -429,20 +430,31 @@ function UploadField({
   const [localPreview, setLocalPreview] =
     useState<string | null>(null);
 
-  const handleFileChange = (
+  useEffect(() => {
+    return () => {
+      if (localPreview) {
+        URL.revokeObjectURL(localPreview);
+      }
+    };
+  }, [localPreview]);
+
+  const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file =
       event.target.files?.[0] ?? null;
-
-    onChange(file);
+    event.target.value = "";
 
     if (file) {
+      const processed =
+        await prepareUploadImage(file);
+      onChange(processed);
       const objectUrl =
-        URL.createObjectURL(file);
+        URL.createObjectURL(processed);
 
       setLocalPreview(objectUrl);
     } else {
+      onChange(null);
       setLocalPreview(null);
     }
   };
@@ -471,7 +483,7 @@ function UploadField({
       >
         <input
           type="file"
-          accept="image/png,image/jpeg,image/jpg"
+          accept="image/*"
           capture="environment"
           onChange={handleFileChange}
           className="block w-full cursor-pointer rounded-xl border px-3 py-3 text-sm"

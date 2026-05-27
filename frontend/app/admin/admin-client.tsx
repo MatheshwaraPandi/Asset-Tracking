@@ -25,6 +25,7 @@ import {
 } from "@/lib/asset";
 import { orgConfig } from "@/lib/org";
 import EmployeeGroupedInventory from "@/components/employee-grouped-inventory";
+import { prepareUploadImage } from "@/lib/image-processing";
 
 type AdminClientProps = {
   accessToken: string;
@@ -34,7 +35,8 @@ type AdminClientProps = {
 
 type CredentialForm = {
   employee_username: string;
-  password: string;
+  email: string;
+  employee_password: string;
 };
 
 type CredentialInfo = {
@@ -45,6 +47,19 @@ type CredentialInfo = {
 };
 
 const serviceStatuses = SERVICE_STATUS_OPTIONS;
+
+function generateTemporaryPassword(length = 14) {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const extra = "!@#$%&*_-";
+  const chars = `${alphabet}${extra}`;
+  const values = new Uint32Array(length);
+  crypto.getRandomValues(values);
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += chars[values[i] % chars.length];
+  }
+  return result;
+}
 
 function escapeHtml(value: string) {
   return value
@@ -168,7 +183,7 @@ export default function AdminClient({
   const [selected, setSelected] = useState<Asset | null>(null);
   const [form, setForm] = useState<AssignmentForm>(emptyForm);
   const [serviceForm, setServiceForm] = useState<ServiceForm>(emptyServiceForm);
-  const [credentialsForm, setCredentialsForm] = useState<CredentialForm>({ employee_username: "", password: "" });
+  const [credentialsForm, setCredentialsForm] = useState<CredentialForm>({ employee_username: "", email: "", employee_password: "" });
   const [passwordConfigured, setPasswordConfigured] = useState(false);
   const [showEmployeePassword, setShowEmployeePassword] = useState(false);
   const [assignmentTab, setAssignmentTab] = useState<"details" | "credentials">("details");
@@ -215,13 +230,15 @@ export default function AdminClient({
       setCredentialsForm({
         employee_username:
           res.data.employee_username ?? fallbackAsset?.employee_username ?? fallbackAsset?.email ?? "",
-        password: "",
+        email: res.data.email ?? fallbackAsset?.email ?? "",
+        employee_password: "",
       });
       setPasswordConfigured(res.data.password_configured);
     } catch {
       setCredentialsForm({
         employee_username: fallbackAsset?.employee_username ?? fallbackAsset?.email ?? "",
-        password: "",
+        email: fallbackAsset?.email ?? "",
+        employee_password: "",
       });
       setPasswordConfigured(false);
     }
@@ -301,7 +318,8 @@ export default function AdminClient({
     setServiceForm(getServiceForm(asset));
     setCredentialsForm({
       employee_username: asset.employee_username ?? asset.email ?? "",
-      password: "",
+      email: asset.email ?? "",
+      employee_password: "",
     });
     setPasswordConfigured(false);
     setShowEmployeePassword(false);
@@ -369,7 +387,7 @@ export default function AdminClient({
       setAssets((current) => current.filter((asset) => asset.id !== selected.id));
       setSelected(null);
       setForm(emptyForm);
-      setCredentialsForm({ employee_username: "", password: "" });
+      setCredentialsForm({ employee_username: "", email: "", employee_password: "" });
       setPasswordConfigured(false);
       setServiceForm(emptyServiceForm);
       setSuccess("Asset deleted successfully.");
@@ -380,14 +398,24 @@ export default function AdminClient({
     }
   };
 
-  const toggleAssetStatus = async (assetId: number, newStatus: boolean) => {
+  const toggleAssetStatus = async (
+    assetId: number,
+    newStatus: boolean,
+    inactiveReason?: { inactive_reason: string; inactive_reason_detail?: string }
+  ) => {
     setTogglingAssetStatus(true);
     setError("");
     setSuccess("");
     try {
       const res = await axios.put<Asset>(
         `${getBackendBaseUrl()}/assets/${assetId}/status`,
-        { is_active: newStatus },
+        newStatus
+          ? { is_active: true }
+          : {
+              is_active: false,
+              inactive_reason: inactiveReason?.inactive_reason ?? "",
+              inactive_reason_detail: inactiveReason?.inactive_reason_detail ?? "",
+            },
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
       const updated = (res.data as unknown as { asset?: Asset }).asset ?? res.data;
@@ -396,8 +424,15 @@ export default function AdminClient({
         setSelected(updated);
       }
       setSuccess(`Asset ${newStatus ? "activated" : "deactivated"} successfully.`);
-    } catch {
-      setError("Failed to update asset status.");
+    } catch (err) {
+      const message =
+        typeof err === "object" && err && "response" in err
+          ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            ((err as any).response?.data?.detail as string | undefined) ??
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            ((err as any).response?.data as string | undefined)
+          : undefined;
+      setError(message || "Failed to update asset status.");
     } finally {
       setTogglingAssetStatus(false);
     }
@@ -442,33 +477,41 @@ export default function AdminClient({
     setError("");
     setSuccess("");
     try {
+      const payload = {
+        employee_username: credentialsForm.employee_username.trim(),
+        email: credentialsForm.email.trim(),
+        employee_password: credentialsForm.employee_password,
+      };
       const res = await axios.put<CredentialInfo>(
         `${getBackendBaseUrl()}/assets/${selected.id}/credentials`,
-        credentialsForm,
+        payload,
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
       setAssets((current) =>
         current.map((asset) =>
           asset.id === selected.id
-            ? {
-                ...asset,
-                employee_username: res.data.employee_username ?? asset.employee_username,
-              }
-            : asset
+              ? {
+                  ...asset,
+                  employee_username: res.data.employee_username ?? asset.employee_username,
+                  email: res.data.email ?? asset.email,
+                }
+              : asset
         )
       );
       setSelected((current) =>
         current
-          ? {
-              ...current,
-              employee_username: res.data.employee_username ?? current.employee_username,
-            }
-          : current
-      );
+              ? {
+                  ...current,
+                  employee_username: res.data.employee_username ?? current.employee_username,
+                  email: res.data.email ?? current.email,
+                }
+              : current
+        );
       setCredentialsForm((current) => ({
         ...current,
-        employee_username: res.data.employee_username ?? "",
-        password: "",
+        employee_username: res.data.employee_username ?? current.employee_username,
+        email: res.data.email ?? current.email,
+        employee_password: "",
       }));
       setPasswordConfigured(res.data.password_configured);
       setShowEmployeePassword(false);
@@ -692,7 +735,7 @@ export default function AdminClient({
                 <Building2 size={14} />
                 {orgConfig.name}
               </div>
-              <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight text-white">
+              <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight text-[color:var(--text-strong)]">
                 Operations Console
               </h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">
@@ -815,7 +858,7 @@ export default function AdminClient({
                       >
                         <div className="flex items-start justify-between gap-4">
                           <div>
-                            <div className="text-base font-bold text-white">{getAssetDisplayName(asset)}</div>
+                            <div className="text-base font-bold text-[color:var(--text-strong)]">{getAssetDisplayName(asset)}</div>
                             <div className="mt-1 text-xs text-slate-400">
                               {formatValue(asset.employee_id)} | {formatValue(asset.department)}
                             </div>
@@ -1016,14 +1059,20 @@ export default function AdminClient({
                     ) : (
                       <>
                         <div className="mt-4 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-sm text-emerald-100">
-                          Use this tab to keep the employee login username and password aligned with the assigned asset.
-                          The password is stored securely and is never shown again after saving.
+                          Configure employee sign-in for this asset. Employees can log in using either the saved username or the
+                          assigned email address. Passwords are stored securely and are never shown again after saving.
                         </div>
                         <div className="mt-4 grid gap-4 md:grid-cols-2">
                           <Field
-                            label="Employee Username"
+                            label="Employee Login Username"
                             value={credentialsForm.employee_username}
                             onChange={(value) => setCredentialsForm({ ...credentialsForm, employee_username: value })}
+                            disabled={!canEditAssignment}
+                          />
+                          <Field
+                            label="Organization Email"
+                            value={credentialsForm.email}
+                            onChange={(value) => setCredentialsForm({ ...credentialsForm, email: value })}
                             disabled={!canEditAssignment}
                           />
                           <div className="hrms-panel px-4 py-3">
@@ -1034,7 +1083,7 @@ export default function AdminClient({
                               {passwordConfigured ? "Password configured" : "Password not set"}
                             </div>
                             <div className="mt-1 text-xs text-slate-400">
-                              Login should still use the employee organization email unless you change your auth flow later.
+                              Recommend setting a stable username (employee ID) and using email as a fallback login identifier.
                             </div>
                           </div>
                         </div>
@@ -1045,12 +1094,25 @@ export default function AdminClient({
                           <div className="flex gap-2">
                             <input
                               type={showEmployeePassword ? "text" : "password"}
-                              value={credentialsForm.password}
-                              onChange={(e) => setCredentialsForm({ ...credentialsForm, password: e.target.value })}
+                              value={credentialsForm.employee_password}
+                              onChange={(e) => setCredentialsForm({ ...credentialsForm, employee_password: e.target.value })}
                               disabled={!canEditAssignment}
                               placeholder="Set or replace employee password"
                               className="hrms-input px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                             />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCredentialsForm((current) => ({
+                                  ...current,
+                                  employee_password: generateTemporaryPassword(),
+                                }))
+                              }
+                              disabled={!canEditAssignment}
+                              className="hrms-btn inline-flex items-center justify-center px-4 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              Generate
+                            </button>
                             <button
                               type="button"
                               onClick={() => setShowEmployeePassword((current) => !current)}
@@ -1062,7 +1124,7 @@ export default function AdminClient({
                             </button>
                           </div>
                           <span className="text-xs text-slate-400">
-                            Minimum 8 characters. Leave it blank if you only want to update the username.
+                            Minimum 8 characters. Leave it blank if you only want to update the username. Use “Generate” for a strong temporary password.
                           </span>
                         </label>
                         <button
@@ -1250,7 +1312,7 @@ function StatCard({
   return (
     <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
       <div className="flex items-center gap-2 text-slate-300">{icon}<span className="text-xs uppercase tracking-[0.18em]">{label}</span></div>
-      <div className="mt-3 text-3xl font-black text-white">{value}</div>
+      <div className="mt-3 text-3xl font-black text-[color:var(--text-strong)]">{value}</div>
     </div>
   );
 }
@@ -1315,8 +1377,23 @@ function UploadField({
       </span>
       <input
         type="file"
-        accept="image/png,image/jpeg"
-        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+        accept="image/*"
+        capture="environment"
+        onChange={async (e) => {
+          const file = e.target.files?.[0] ?? null;
+          e.target.value = "";
+          if (!file) {
+            onChange(null);
+            return;
+          }
+
+          const processed = await prepareUploadImage(file, {
+            maxBytes: 2 * 1024 * 1024,
+            maxDimension: 1600,
+          });
+
+          onChange(processed);
+        }}
         className="hrms-input px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-sky-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
       />
       {preview ? (

@@ -30,6 +30,7 @@ DEFAULT_EMBEDDED_SERVER_URL = os.getenv(
     "https://asset-mgmt.sgtstaging.com",
 ).rstrip("/")
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
+_HTTP_SESSION = requests.Session()
 
 
 class UserCancelledError(RuntimeError):
@@ -649,7 +650,7 @@ def get_system_specs() -> dict:
     except Exception as exc:
         log_agent_message(f"WMI collection failed, switching to PowerShell fallback: {exc}")
 
-    fallback = get_windows_fallback_snapshot()
+    fallback = get_windows_fallback_snapshot() if client is None else {}
     fallback_system = fallback.get("system") if isinstance(fallback.get("system"), dict) else {}
     fallback_os = fallback.get("os") if isinstance(fallback.get("os"), dict) else {}
     fallback_product = fallback.get("product") if isinstance(fallback.get("product"), dict) else {}
@@ -675,12 +676,7 @@ def get_system_specs() -> dict:
         else sum(int((proc or {}).get("NumberOfLogicalProcessors") or 0) for proc in fallback_processors)
     )
 
-    serial_number = _get_best_serial_number(
-        product if products else product,
-        bios if bios_entries else bios,
-        baseboard if baseboards else baseboard,
-        enclosure if enclosures else enclosure,
-    )
+    serial_number = _get_best_serial_number(product, bios, baseboard, enclosure)
     model_number = clean(
         (getattr(product, "Version", None) if products else product.get("Version"))
         or (getattr(product, "Name", None) if products else product.get("Name"))
@@ -699,6 +695,8 @@ def get_system_specs() -> dict:
     if os_build and os_build != "UNKNOWN":
         os_name = f"{os_name} (Build {os_build})"
 
+    primary_ip = get_primary_ip()
+
     return {
         "employee_name": employee_details.get("employee_name") or None,
         "employee_id": employee_details.get("employee_id") or None,
@@ -714,10 +712,10 @@ def get_system_specs() -> dict:
         "logical_processors": str(logical_processors) if logical_processors else "UNKNOWN",
         "ram": format_gb(psutil.virtual_memory().total),
         "storage": get_storage_size_physical(client) if client else format_gb(psutil.disk_usage("C:\\").total),
-        "network_connection": get_network_connection(client) if client else clean("Wi-Fi" if get_primary_ip() else "UNKNOWN"),
+        "network_connection": get_network_connection(client) if client else clean("Wi-Fi" if primary_ip else "UNKNOWN"),
         "os_installation_date": parse_wmi_datetime(getattr(os_info, "InstallDate", None) if os_info else fallback_os.get("InstallDate")),
         "user_accounts": get_user_accounts(client) if client else get_user_accounts_fallback(),
-        "ip": get_primary_ip(),
+        "ip": primary_ip,
         "collected_at": datetime.datetime.utcnow().isoformat(),
     }
 
@@ -732,10 +730,10 @@ def post_specs(server_url: str, payload: dict | None = None) -> None:
     )
     base = str(server_url or "").strip().rstrip("/")
     api_base = base if base.endswith("/api") else f"{base}/api"
-    response = requests.post(
+    response = _HTTP_SESSION.post(
         f"{api_base}/register-asset",
         json=payload,
-        timeout=20,
+        timeout=(10, 20),
     )
     log_agent_message(f"Upload response: status={response.status_code}")
     try:

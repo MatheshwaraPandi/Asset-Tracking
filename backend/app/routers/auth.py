@@ -101,8 +101,14 @@ async def employee_login(
             detail="Invalid credentials",
         )
 
+    subject = (
+        asset.email
+        or getattr(asset, "employee_username", None)
+        or f"asset:{asset.id}"
+    )
+
     return issue_session_payload(
-        subject=asset.email,
+        subject=subject,
         role="employee",
         email=asset.email,
         name=asset.employee_name,
@@ -111,7 +117,60 @@ async def employee_login(
 
 
 @router.post("/api/auth/change-password")
-async def change_password():
+async def change_password(
+    payload: schemas.EmployeeChangePassword,
+    db: Session = Depends(get_db),
+):
+
+    login_value = (payload.login or "").strip()
+    old_password = (payload.old_password or "").strip()
+    new_password = (payload.new_password or "").strip()
+
+    if not login_value or not old_password or not new_password:
+        raise HTTPException(
+            status_code=400,
+            detail="Login, old password, and new password are required",
+        )
+
+    asset = crud.get_asset_by_login_identifier(
+        db,
+        login_value,
+    )
+
+    if not asset:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid credentials",
+        )
+
+    stored_hash = getattr(
+        asset,
+        "employee_password_hash",
+        None,
+    )
+
+    if not stored_hash:
+        raise HTTPException(
+            status_code=400,
+            detail="Password not configured. Contact HR to set an initial password.",
+        )
+
+    valid = security.verify_password(
+        old_password,
+        stored_hash,
+    )
+
+    if not valid:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid credentials",
+        )
+
+    asset.employee_password_hash = security.hash_password(
+        new_password
+    )
+
+    db.commit()
 
     return {
         "success": True,
@@ -133,4 +192,3 @@ def get_me(
         "name": user.name,
         "asset_id": user.asset_id,
     }
-

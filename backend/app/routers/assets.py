@@ -1,3 +1,4 @@
+import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -282,6 +283,27 @@ def update_asset_status(
 
     asset.is_active = payload.is_active
 
+    if payload.is_active is False:
+        reason = (payload.inactive_reason or "").strip()
+        if not reason:
+            raise HTTPException(
+                status_code=400,
+                detail="Inactive reason is required when deactivating an asset",
+            )
+
+        asset.inactive_reason = reason
+        asset.inactive_reason_detail = (
+            (payload.inactive_reason_detail or "").strip() or None
+        )
+        asset.inactive_reason_updated_at = datetime.datetime.utcnow()
+        asset.inactive_reason_updated_by = user.username
+
+    if payload.is_active is True:
+        asset.inactive_reason = None
+        asset.inactive_reason_detail = None
+        asset.inactive_reason_updated_at = datetime.datetime.utcnow()
+        asset.inactive_reason_updated_by = user.username
+
     db.commit()
 
     db.refresh(asset)
@@ -319,7 +341,10 @@ def delete_asset(
     }
 
 
-@router.get("/api/assets/{asset_id}/credentials")
+@router.get(
+    "/api/assets/{asset_id}/credentials",
+    response_model=schemas.AssetCredentialsOut,
+)
 def get_asset_credentials(
     asset_id: int,
     db: Session = Depends(get_db),
@@ -339,26 +364,32 @@ def get_asset_credentials(
             detail="Asset not found",
         )
 
-    return {
-        "employee_username": getattr(
+    return schemas.AssetCredentialsOut(
+        id=asset.id,
+        employee_username=getattr(
             asset,
             "employee_username",
             None,
         ),
-        "email": getattr(
+        email=getattr(
             asset,
             "email",
             None,
         ),
-        "laptop_username": getattr(
-            asset,
-            "laptop_username",
-            None,
+        password_configured=bool(
+            getattr(
+                asset,
+                "employee_password_hash",
+                None,
+            )
         ),
-    }
+    )
 
 
-@router.put("/api/assets/{asset_id}/credentials")
+@router.put(
+    "/api/assets/{asset_id}/credentials",
+    response_model=schemas.AssetCredentialsOut,
+)
 def update_asset_credentials(
     asset_id: int,
     payload: schemas.AssetCredentialsUpdate,
@@ -410,10 +441,22 @@ def update_asset_credentials(
 
     db.refresh(asset)
 
-    return {
-        "success": True,
-        "message": "Credentials updated successfully",
-    }
+    return schemas.AssetCredentialsOut(
+        id=asset.id,
+        employee_username=getattr(
+            asset,
+            "employee_username",
+            None,
+        ),
+        email=getattr(asset, "email", None),
+        password_configured=bool(
+            getattr(
+                asset,
+                "employee_password_hash",
+                None,
+            )
+        ),
+    )
 
 
 @router.get(
