@@ -11,18 +11,17 @@ type BackendTokenResponse = {
   email?: string | null;
 };
 
-async function authenticateAdmin(
-  username: string,
-  password: string
-) {
+// =========================================================
+// ADMIN LOGIN
+// =========================================================
+async function authenticateAdmin(username: string, password: string) {
   try {
     const response = await fetch(
-      `${getBackendBaseUrl()}/token`,
+      `${getBackendBaseUrl()}/api/token`,
       {
         method: "POST",
         headers: {
-          "Content-Type":
-            "application/x-www-form-urlencoded",
+          "Content-Type": "application/x-www-form-urlencoded",
         },
         body: new URLSearchParams({
           username,
@@ -32,9 +31,7 @@ async function authenticateAdmin(
       }
     );
 
-    if (!response.ok) {
-      return null;
-    }
+    if (!response.ok) return null;
 
     return (await response.json()) as BackendTokenResponse;
   } catch (error) {
@@ -43,13 +40,13 @@ async function authenticateAdmin(
   }
 }
 
-async function authenticateEmployee(
-  login: string,
-  password: string
-) {
+// =========================================================
+// EMPLOYEE LOGIN
+// =========================================================
+async function authenticateEmployee(login: string, password: string) {
   try {
     const response = await fetch(
-      `${getBackendBaseUrl()}/auth/employee-login`,
+      `${getBackendBaseUrl()}/api/auth/employee-login`,
       {
         method: "POST",
         headers: {
@@ -63,9 +60,7 @@ async function authenticateEmployee(
       }
     );
 
-    if (!response.ok) {
-      return null;
-    }
+    if (!response.ok) return null;
 
     return (await response.json()) as BackendTokenResponse;
   } catch (error) {
@@ -74,6 +69,9 @@ async function authenticateEmployee(
   }
 }
 
+// =========================================================
+// NEXTAUTH CONFIG
+// =========================================================
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 
@@ -87,22 +85,12 @@ export const authOptions: NextAuthOptions = {
       name: "Admin Login",
 
       credentials: {
-        username: {
-          label: "Username",
-          type: "text",
-        },
-
-        password: {
-          label: "Password",
-          type: "password",
-        },
+        username: { label: "Username", type: "text" },
+        password: { label: "Password", type: "password" },
       },
 
       async authorize(credentials) {
-        if (
-          !credentials?.username ||
-          !credentials?.password
-        ) {
+        if (!credentials?.username || !credentials?.password) {
           return null;
         }
 
@@ -111,21 +99,15 @@ export const authOptions: NextAuthOptions = {
           credentials.password
         );
 
-        if (!data) {
-          return null;
-        }
+        if (!data) return null;
 
         return {
           id: credentials.username,
-          name:
-            data.name ??
-            credentials.username,
-          email:
-            data.email ?? undefined,
-          accessToken:
-            data.access_token,
+          name: data.name ?? credentials.username,
+          email: data.email ?? undefined,
+          accessToken: data.access_token,
           role: data.role,
-        };
+        } as any;
       },
     }),
 
@@ -134,52 +116,29 @@ export const authOptions: NextAuthOptions = {
       name: "Employee Login",
 
       credentials: {
-        login: {
-          label: "Username or Email",
-          type: "text",
-        },
-
-        password: {
-          label: "Password",
-          type: "password",
-        },
+        login: { label: "Username or Email", type: "text" },
+        password: { label: "Password", type: "password" },
       },
 
       async authorize(credentials) {
-        if (
-          !credentials?.login ||
-          !credentials?.password
-        ) {
+        if (!credentials?.login || !credentials?.password) {
           return null;
         }
 
-        const data =
-          await authenticateEmployee(
-            credentials.login,
-            credentials.password
-          );
+        const data = await authenticateEmployee(
+          credentials.login,
+          credentials.password
+        );
 
-        if (!data) {
-          return null;
-        }
+        if (!data) return null;
 
         return {
-          id:
-            data.email ??
-            credentials.login,
-
-          name:
-            data.name ??
-            credentials.login,
-
-          email:
-            data.email ?? undefined,
-
-          accessToken:
-            data.access_token,
-
+          id: data.email ?? credentials.login,
+          name: data.name ?? credentials.login,
+          email: data.email ?? undefined,
+          accessToken: data.access_token,
           role: data.role,
-        };
+        } as any;
       },
     }),
   ],
@@ -187,38 +146,22 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.accessToken =
-          user.accessToken;
-
-        token.role = user.role;
-
-        token.email =
-          user.email ?? undefined;
-
-        token.name =
-          user.name ?? undefined;
+        token.accessToken = (user as any).accessToken;
+        token.role = (user as any).role;
+        token.email = (user as any).email ?? undefined;
+        token.name = (user as any).name ?? undefined;
       }
 
       return token;
     },
 
     async session({ session, token }) {
-      session.accessToken =
-        token.accessToken as string;
-
-      session.role =
-        token.role as string;
+      (session as any).accessToken = token.accessToken as string;
+      (session as any).role = token.role as string;
 
       if (session.user) {
-        session.user.email =
-          (token.email as
-            | string
-            | undefined) ?? undefined;
-
-        session.user.name =
-          (token.name as
-            | string
-            | undefined) ?? undefined;
+        session.user.email = (token.email as string) ?? undefined;
+        session.user.name = (token.name as string) ?? undefined;
       }
 
       return session;

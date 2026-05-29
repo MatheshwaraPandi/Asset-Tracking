@@ -464,7 +464,7 @@ export default function AssetsRegistry({
                     <td className="p-4">
                       <Link
                         href={`/asset/${asset.id}`}
-                        className="underline underline-offset-4"
+                        className="block underline underline-offset-4"
                         style={{
                           color: "var(--accent)",
                         }}

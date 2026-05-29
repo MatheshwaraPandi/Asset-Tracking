@@ -54,6 +54,17 @@ def _normalize_asset_payload(data: dict):
         "cpu",
         "ram",
         "storage",
+        "service_status",
+        "service_notes",
+        "service_vendor",
+        "service_handover_date",
+        "service_return_date",
+        "service_invoice_number",
+        "service_invoice_amount",
+        "asset_status",
+        "assignment_status",
+        "inactive_reason",
+        "inactive_reason_detail",
     ):
 
         value = normalized.get(key)
@@ -549,6 +560,7 @@ def update_asset_credentials(
     *,
     asset_id: int,
     employee_username: str | None = None,
+    email: str | None = None,
     password_hash: str | None = None,
 ):
 
@@ -569,6 +581,14 @@ def update_asset_credentials(
             )
         )
 
+    if email is not None:
+
+        db_asset.email = (
+            normalize_email(
+                email
+            )
+        )
+
     if password_hash is not None:
 
         db_asset.employee_password_hash = (
@@ -581,6 +601,185 @@ def update_asset_credentials(
 
     db.commit()
 
+    db.refresh(db_asset)
+
+    return db_asset
+
+
+def update_asset_self_service(
+    db: Session,
+    asset_id: int,
+    update: schemas.EmployeeAssetSelfUpdate,
+):
+
+    db_asset = (
+        db.query(models.Asset)
+        .filter(models.Asset.id == asset_id)
+        .first()
+    )
+
+    if not db_asset:
+        return None
+
+    data = (
+        update.model_dump(exclude_unset=True)
+        if hasattr(update, "model_dump")
+        else update.dict(exclude_unset=True)
+    )
+
+    data = _normalize_asset_payload(data)
+
+    laptop_password = data.pop("laptop_password", None)
+
+    if laptop_password:
+        db_asset.laptop_password_hash = security.hash_password(laptop_password)
+
+    for key in ("employee_name", "email", "location", "other_devices", "laptop_username"):
+        if key in data:
+            setattr(db_asset, key, data.get(key))
+
+    db_asset.last_updated = datetime.datetime.utcnow()
+
+    db.commit()
+    db.refresh(db_asset)
+
+    return db_asset
+
+
+def update_asset_service(
+    db: Session,
+    asset_id: int,
+    update: schemas.AssetServiceUpdate,
+    *,
+    updated_by: str | None = None,
+):
+
+    db_asset = (
+        db.query(models.Asset)
+        .filter(models.Asset.id == asset_id)
+        .first()
+    )
+
+    if not db_asset:
+        return None
+
+    data = (
+        update.model_dump(exclude_unset=True)
+        if hasattr(update, "model_dump")
+        else update.dict(exclude_unset=True)
+    )
+
+    data = _normalize_asset_payload(data)
+
+    for key, value in data.items():
+        setattr(db_asset, key, value)
+
+    db_asset.service_last_updated_by = updated_by
+    db_asset.last_updated = datetime.datetime.utcnow()
+
+    db.commit()
+    db.refresh(db_asset)
+
+    return db_asset
+
+
+def update_asset_status(
+    db: Session,
+    asset_id: int,
+    update: schemas.AssetStatusUpdate,
+    *,
+    updated_by: str | None = None,
+):
+
+    db_asset = (
+        db.query(models.Asset)
+        .filter(models.Asset.id == asset_id)
+        .first()
+    )
+
+    if not db_asset:
+        return None
+
+    now = datetime.datetime.utcnow()
+
+    db_asset.is_active = update.is_active
+    db_asset.inactive_reason = (
+        None if update.is_active else update.inactive_reason
+    )
+    db_asset.inactive_reason_detail = (
+        None if update.is_active else update.inactive_reason_detail
+    )
+    db_asset.inactive_reason_updated_at = now
+    db_asset.inactive_reason_updated_by = updated_by
+    db_asset.last_updated = now
+
+    db.commit()
+    db.refresh(db_asset)
+
+    return db_asset
+
+
+def update_asset_tracking(
+    db: Session,
+    asset_id: int,
+    update: schemas.AssetTrackingUpdate,
+    *,
+    updated_by: str | None = None,
+):
+
+    db_asset = (
+        db.query(models.Asset)
+        .filter(models.Asset.id == asset_id)
+        .first()
+    )
+
+    if not db_asset:
+        return None
+
+    now = datetime.datetime.utcnow()
+
+    asset_status_changed = (
+        db_asset.asset_status != update.asset_status
+        or db_asset.asset_status_date != update.asset_status_date
+    )
+    assignment_status_changed = (
+        db_asset.assignment_status != update.assignment_status
+        or db_asset.assignment_status_date != update.assignment_status_date
+    )
+
+    db_asset.asset_status = update.asset_status
+    db_asset.asset_status_date = update.asset_status_date
+    db_asset.asset_status_last_updated_at = now
+    db_asset.asset_status_last_updated_by = updated_by
+
+    db_asset.assignment_status = update.assignment_status
+    db_asset.assignment_status_date = update.assignment_status_date
+    db_asset.assignment_status_last_updated_at = now
+    db_asset.assignment_status_last_updated_by = updated_by
+    db_asset.last_updated = now
+
+    if asset_status_changed:
+        _create_asset_status_history(
+            db,
+            asset_id=db_asset.id,
+            status=update.asset_status,
+            effective_date=update.asset_status_date,
+            updated_by=updated_by,
+        )
+
+    if assignment_status_changed:
+        _create_assignment_history(
+            db,
+            asset_id=db_asset.id,
+            assignment_status=update.assignment_status,
+            effective_date=update.assignment_status_date,
+            employee_name=db_asset.employee_name,
+            employee_id=db_asset.employee_id,
+            email=db_asset.email,
+            updated_by=updated_by,
+        )
+
+    db.commit()
     db.refresh(db_asset)
 
     return db_asset
@@ -619,6 +818,26 @@ def delete_asset(
 
     if not db_asset:
         return False
+
+    db.query(models.AssetComponent).filter(
+        models.AssetComponent.asset_id == asset_id
+    ).delete(synchronize_session=False)
+
+    db.query(models.AssetStatusHistory).filter(
+        models.AssetStatusHistory.asset_id == asset_id
+    ).delete(synchronize_session=False)
+
+    db.query(models.AssetAssignmentHistory).filter(
+        models.AssetAssignmentHistory.asset_id == asset_id
+    ).delete(synchronize_session=False)
+
+    db.query(models.LoginOTP).filter(
+        models.LoginOTP.asset_id == asset_id
+    ).delete(synchronize_session=False)
+
+    db.query(models.PasswordResetToken).filter(
+        models.PasswordResetToken.asset_id == asset_id
+    ).delete(synchronize_session=False)
 
     db.delete(db_asset)
 

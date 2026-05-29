@@ -53,7 +53,7 @@ export default function UploadPage() {
       setError("");
       try {
         const res = await fetch(
-          `${getBackendBaseUrl()}/public/upload/${encodeURIComponent(token)}`,
+          `${getBackendBaseUrl()}/api/public/upload/${encodeURIComponent(token)}`,
           { cache: "no-store" }
         );
 
@@ -89,7 +89,7 @@ export default function UploadPage() {
       form.append(field, file);
 
       const res = await fetch(
-        `${getBackendBaseUrl()}/public/upload/${encodeURIComponent(token)}`,
+        `${getBackendBaseUrl()}/api/public/upload/${encodeURIComponent(token)}`,
         {
           method: "POST",
           body: form,
@@ -138,7 +138,7 @@ export default function UploadPage() {
       if (charger) form.append("charger", charger);
 
       const res = await fetch(
-        `${getBackendBaseUrl()}/public/upload/${encodeURIComponent(token)}`,
+        `${getBackendBaseUrl()}/api/public/upload/${encodeURIComponent(token)}`,
         {
           method: "POST",
           body: form,

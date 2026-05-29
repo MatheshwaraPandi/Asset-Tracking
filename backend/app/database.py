@@ -22,10 +22,6 @@ load_dotenv(BACKEND_ENV_PATH)
 # ==================================================
 
 def _can_safely_replace_files(directory: Path) -> bool:
-    """
-    Verify the filesystem supports atomic file replacement.
-    Some Docker-mounted volumes fail this operation.
-    """
 
     directory.mkdir(parents=True, exist_ok=True)
 
@@ -34,21 +30,16 @@ def _can_safely_replace_files(directory: Path) -> bool:
 
     try:
         source.write_text("ok", encoding="utf-8")
-
         source.replace(target)
-
         target.unlink()
-
         return True
 
     except OSError:
 
         for candidate in (source, target):
-
             try:
                 if candidate.exists():
                     candidate.unlink()
-
             except OSError:
                 pass
 
@@ -60,15 +51,10 @@ def _can_safely_replace_files(directory: Path) -> bool:
 # ==================================================
 
 def _default_sqlite_url() -> str:
-    """
-    Use local SQLite when writable.
-    Otherwise fallback to temp directory.
-    """
 
     if _can_safely_replace_files(BASE_DIR):
 
         db_path = BASE_DIR / "rmm.db"
-
         return f"sqlite:///{db_path.as_posix()}"
 
     temp_dir = Path(tempfile.gettempdir()) / "asset-rmm"
@@ -84,15 +70,21 @@ def _default_sqlite_url() -> str:
 # DATABASE URL
 # ==================================================
 
-# Production:
-# DATABASE_URL=postgresql://...
-
 DEFAULT_SQLITE_URL = _default_sqlite_url()
 
 SQLALCHEMY_DATABASE_URL = os.getenv(
     "DATABASE_URL",
     DEFAULT_SQLITE_URL,
 ).strip()
+
+
+# ==================================================
+# DEBUG DATABASE CONNECTION
+# ==================================================
+
+print("=" * 80)
+print("DATABASE_URL =", SQLALCHEMY_DATABASE_URL)
+print("=" * 80)
 
 
 # ==================================================
@@ -103,7 +95,6 @@ engine_kwargs = {
     "pool_pre_ping": True,
 }
 
-# SQLite specific options
 if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
 
     engine_kwargs.update(
@@ -115,7 +106,7 @@ if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
     )
 
 else:
-    # PostgreSQL / MySQL options
+
     engine_kwargs.update(
         {
             "pool_size": 10,

@@ -21,6 +21,7 @@ import {
   getAssignmentForm,
   getAssetPublicUrl,
   getServiceForm,
+  resolveAssetImageUrl,
   SERVICE_STATUS_OPTIONS,
 } from "@/lib/asset";
 import { orgConfig } from "@/lib/org";
@@ -224,7 +225,7 @@ export default function AdminClient({
 
   const fetchCredentials = async (assetId: number, fallbackAsset?: Asset | null) => {
     try {
-      const res = await axios.get<CredentialInfo>(`${getBackendBaseUrl()}/assets/${assetId}/credentials`, {
+      const res = await axios.get<CredentialInfo>(`${getBackendBaseUrl()}/api/assets/${assetId}/credentials`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setCredentialsForm({
@@ -248,7 +249,7 @@ export default function AdminClient({
     setLoading(true);
     setError("");
     try {
-      const res = await axios.get<Asset[]>(`${getBackendBaseUrl()}/assets`, {
+      const res = await axios.get<Asset[]>(`${getBackendBaseUrl()}/api/assets`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setAssets(res.data);
@@ -342,7 +343,7 @@ export default function AdminClient({
     setSuccess("");
     try {
       const res = await axios.post<Asset>(
-        `${getBackendBaseUrl()}/assets`,
+        `${getBackendBaseUrl()}/api/assets`,
         {
           employee_name: "Unassigned Employee",
           employee_id: "",
@@ -381,7 +382,7 @@ export default function AdminClient({
     setError("");
     setSuccess("");
     try {
-      await axios.delete(`${getBackendBaseUrl()}/assets/${selected.id}`, {
+      await axios.delete(`${getBackendBaseUrl()}/api/assets/${selected.id}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setAssets((current) => current.filter((asset) => asset.id !== selected.id));
@@ -408,7 +409,7 @@ export default function AdminClient({
     setSuccess("");
     try {
       const res = await axios.put<Asset>(
-        `${getBackendBaseUrl()}/assets/${assetId}/status`,
+        `${getBackendBaseUrl()}/api/assets/${assetId}/status`,
         newStatus
           ? { is_active: true }
           : {
@@ -439,9 +440,7 @@ export default function AdminClient({
   };
 
   const imageUrl = (path?: string | null) => {
-    if (!path) return null;
-    if (path.startsWith("http://") || path.startsWith("https://")) return path;
-    return `${getBackendOrigin()}${path}`;
+    return resolveAssetImageUrl(path);
   };
 
   const saveAssignment = async () => {
@@ -451,7 +450,7 @@ export default function AdminClient({
     setSuccess("");
     try {
       const res = await axios.put<Asset>(
-        `${getBackendBaseUrl()}/assets/${selected.id}`,
+        `${getBackendBaseUrl()}/api/assets/${selected.id}`,
         form,
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
@@ -483,7 +482,7 @@ export default function AdminClient({
         employee_password: credentialsForm.employee_password,
       };
       const res = await axios.put<CredentialInfo>(
-        `${getBackendBaseUrl()}/assets/${selected.id}/credentials`,
+        `${getBackendBaseUrl()}/api/assets/${selected.id}/credentials`,
         payload,
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
@@ -534,7 +533,7 @@ export default function AdminClient({
     setSuccess("");
     try {
       const res = await axios.put<Asset>(
-        `${getBackendBaseUrl()}/assets/${selected.id}/service`,
+        `${getBackendBaseUrl()}/api/assets/${selected.id}/service`,
         serviceForm,
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
@@ -553,7 +552,7 @@ export default function AdminClient({
   const ensureUploadToken = async (assetId: number, currentToken?: string | null) => {
     if (currentToken) return currentToken;
     const tokenRes = await axios.post<{ upload_token: string }>(
-      `${getBackendBaseUrl()}/assets/${assetId}/upload-token`,
+      `${getBackendBaseUrl()}/api/assets/${assetId}/upload-token`,
       {},
       { headers: { Authorization: `Bearer ${accessToken}` } }
     );
@@ -580,7 +579,7 @@ export default function AdminClient({
       if (chargerFile) body.append("charger", chargerFile);
 
       const uploadRes = await fetch(
-        `${getBackendBaseUrl()}/public/upload/${encodeURIComponent(uploadToken)}`,
+        `${getBackendBaseUrl()}/api/public/upload/${encodeURIComponent(uploadToken)}`,
         { method: "POST", body }
       );
 
@@ -617,7 +616,7 @@ export default function AdminClient({
       const body = new FormData();
       body.append("invoice", invoiceFile);
 
-      const res = await fetch(`${getBackendBaseUrl()}/assets/${selected.id}/service-invoice`, {
+      const res = await fetch(`${getBackendBaseUrl()}/api/assets/${selected.id}/service-invoice`, {
         method: "POST",
         headers: { Authorization: `Bearer ${accessToken}` },
         body,

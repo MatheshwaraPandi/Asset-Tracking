@@ -1,19 +1,23 @@
 export function getBackendBaseUrl(): string {
   const browserUrl =
     process.env.NEXT_PUBLIC_BACKEND_API_URL ??
-    "https://asset-mgmt.sgtstaging.com/api";
+    "https://asset-mgmt.sgtstaging.com";
 
   const serverUrl =
     process.env.BACKEND_API_URL ??
     process.env.NEXT_PUBLIC_BACKEND_API_URL ??
-    "http://asset_rmm_backend:8000/api";
+    "http://asset_rmm_backend:8000";
 
-  return typeof window !== "undefined" ? browserUrl : serverUrl;
+  const rawUrl = typeof window !== "undefined" ? browserUrl : serverUrl;
+
+  return rawUrl.replace(/\/api\/?$/, "").replace(/\/$/, "");
 }
 
 export function getBackendOrigin(): string {
-  const base = getBackendBaseUrl().trim();
-  if (!base) return "";
-  const withoutTrailing = base.endsWith("/") ? base.slice(0, -1) : base;
-  return withoutTrailing.endsWith("/api") ? withoutTrailing.slice(0, -4) : withoutTrailing;
+  try {
+    const base = getBackendBaseUrl();
+    return new URL(base).origin;
+  } catch {
+    return "";
+  }
 }

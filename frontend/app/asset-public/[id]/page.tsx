@@ -1,17 +1,20 @@
 import AccordionSection from "@/components/accordion-section";
 
-import { getBackendBaseUrl, getBackendOrigin } from "@/lib/backend-url";
+import { getBackendBaseUrl } from "@/lib/backend-url";
 import type { Asset } from "@/lib/asset";
-import { formatValue, getAssetDisplayName, getServiceStatusLabel } from "@/lib/asset";
+import { formatValue, getAssetDisplayName, getServiceStatusLabel, resolveAssetImageUrl } from "@/lib/asset";
 
 type PageProps = {
   params: Promise<{ id: string }>;
 };
 
 async function getAsset(id: string): Promise<Asset | null> {
-  const response = await fetch(`${getBackendBaseUrl()}/public/asset/${encodeURIComponent(id)}`, {
-    cache: "no-store",
-  });
+  const response = await fetch(
+    `${getBackendBaseUrl()}/api/public/assets/${encodeURIComponent(id)}`,
+    {
+      cache: "no-store",
+    }
+  );
 
   if (!response.ok) {
     return null;
@@ -21,21 +24,22 @@ async function getAsset(id: string): Promise<Asset | null> {
 }
 
 function imgUrl(path: string | null | undefined) {
-  if (!path) return null;
-  if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  return `${getBackendOrigin()}${path}`;
+  return resolveAssetImageUrl(path) ?? null;
 }
 
 export default async function PublicAssetPage(props: PageProps) {
   const { id } = await props.params;
 
   const asset = await getAsset(id);
+
   if (!asset) {
     return (
       <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-4 py-8 text-white sm:py-10">
         <div className="mx-auto max-w-3xl rounded-2xl border border-red-500/30 bg-red-950/20 p-6 sm:p-8">
           <h1 className="text-2xl font-black sm:text-3xl">Asset not found</h1>
-          <p className="mt-2 text-sm text-red-200 sm:text-base">The QR link points to an unknown asset.</p>
+          <p className="mt-2 text-sm text-red-200 sm:text-base">
+            The QR link points to an unknown asset.
+          </p>
         </div>
       </main>
     );
@@ -50,6 +54,7 @@ export default async function PublicAssetPage(props: PageProps) {
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-3 py-6 text-white sm:px-4 sm:py-8">
       <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6">
+
         <header className="rounded-2xl border border-cyan-500/40 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-5 sm:p-8 shadow-lg shadow-cyan-500/10">
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-cyan-300 sm:text-sm">
             Asset Details
@@ -62,6 +67,7 @@ export default async function PublicAssetPage(props: PageProps) {
           </p>
         </header>
 
+        {/* ================= EMPLOYEE ================= */}
         <AccordionSection
           title="Employee & Assignment"
           subtitle="Employee ownership, location, and assignment details"
@@ -79,7 +85,8 @@ export default async function PublicAssetPage(props: PageProps) {
           </div>
         </AccordionSection>
 
-        <AccordionSection title="System Information" subtitle="Technical device details" defaultOpen={false}>
+        {/* ================= SYSTEM ================= */}
+        <AccordionSection title="System Information" subtitle="Technical device details">
           <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
             <MobileAssetField label="Hostname" value={asset.hostname} />
             <MobileAssetField label="Serial Number" value={asset.serial_number} />
@@ -94,23 +101,47 @@ export default async function PublicAssetPage(props: PageProps) {
           </div>
         </AccordionSection>
 
-        <AccordionSection title="Service Tracking" subtitle="Repair and invoice information" defaultOpen={false}>
+        {/* ================= SERVICE ================= */}
+        <AccordionSection title="Service Tracking" subtitle="Repair and invoice information">
           <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
-            <MobileAssetField label="Status" value={asset.service_status ? getServiceStatusLabel(asset.service_status) : null} />
+
+            <MobileAssetField
+              label="Status"
+              value={
+                asset.service_status
+                  ? getServiceStatusLabel(asset.service_status)
+                  : null
+              }
+            />
+
             <MobileAssetField label="Vendor" value={asset.service_vendor} />
             <MobileAssetField label="Handover Date" value={asset.service_handover_date} />
             <MobileAssetField label="Return Date" value={asset.service_return_date} />
             <MobileAssetField label="Invoice Number" value={asset.service_invoice_number} />
             <MobileAssetField label="Invoice Amount" value={asset.service_invoice_amount} />
+
             <div className="md:col-span-2 rounded-2xl border border-white/20 bg-gradient-to-br from-slate-800/60 to-slate-900/60 p-4 sm:p-5 shadow-lg">
-              <div className="text-sm font-semibold text-cyan-300 sm:text-base">Service Notes</div>
-              <div className="mt-2 text-base font-semibold text-white sm:text-lg">{formatValue(asset.service_notes)}</div>
+              <div className="text-sm font-semibold text-cyan-300 sm:text-base">
+                Service Notes
+              </div>
+              <div className="mt-2 text-base font-semibold text-white sm:text-lg">
+                {formatValue(asset.service_notes)}
+              </div>
             </div>
+
             <div className="md:col-span-2 rounded-2xl border border-white/20 bg-gradient-to-br from-slate-800/60 to-slate-900/60 p-4 sm:p-5 shadow-lg">
-              <div className="text-sm font-semibold text-cyan-300 sm:text-base">Invoice File</div>
+              <div className="text-sm font-semibold text-cyan-300 sm:text-base">
+                Invoice File
+              </div>
+
               <div className="mt-2 text-base sm:text-lg">
                 {invoiceUrl ? (
-                  <a href={invoiceUrl} target="_blank" rel="noreferrer" className="text-amber-300 font-semibold underline underline-offset-4 hover:text-amber-200">
+                  <a
+                    href={invoiceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-amber-300 font-semibold underline underline-offset-4 hover:text-amber-200"
+                  >
                     Open invoice
                   </a>
                 ) : (
@@ -121,7 +152,8 @@ export default async function PublicAssetPage(props: PageProps) {
           </div>
         </AccordionSection>
 
-        <AccordionSection title="Asset Images" subtitle="Uploaded photos of equipment" defaultOpen={false}>
+        {/* ================= IMAGES ================= */}
+        <AccordionSection title="Asset Images" subtitle="Uploaded photos of equipment">
           <div className="grid gap-3 sm:gap-4 sm:grid-cols-2">
             <PublicImagePreview title="Laptop Front" src={laptopFront} />
             <PublicImagePreview title="Laptop Rear" src={laptopRear} />
@@ -129,10 +161,13 @@ export default async function PublicAssetPage(props: PageProps) {
             <PublicImagePreview title="Charger" src={chargerImg} />
           </div>
         </AccordionSection>
+
       </div>
     </main>
   );
 }
+
+/* ================= HELPERS ================= */
 
 function MobileAssetField({
   label,
@@ -153,12 +188,18 @@ function MobileAssetField({
   );
 }
 
-function PublicImagePreview({ title, src }: { title: string; src: string | null }) {
+function PublicImagePreview({
+  title,
+  src,
+}: {
+  title: string;
+  src: string | null;
+}) {
   return (
     <div className="rounded-2xl border border-white/20 bg-gradient-to-br from-slate-800/60 to-slate-900/60 p-3 sm:p-4 shadow-lg overflow-hidden">
       <div className="text-sm font-bold text-cyan-300 sm:text-base">{title}</div>
+
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           alt={title}
           src={src}

@@ -81,7 +81,7 @@ export default function DeviceDashboardClient({
     setLoadingAssets(true);
     setError("");
     try {
-      const res = await axios.get<Asset[]>(`${getBackendBaseUrl()}/assets`, {
+      const res = await axios.get<Asset[]>(`${getBackendBaseUrl()}/api/assets`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setAssets(res.data);
@@ -97,7 +97,7 @@ export default function DeviceDashboardClient({
     setLoadingComponents(true);
     setError("");
     try {
-      const res = await axios.get<AssetComponent[]>(`${getBackendBaseUrl()}/assets/${assetId}/device-components`, {
+      const res = await axios.get<AssetComponent[]>(`${getBackendBaseUrl()}/api/assets/${assetId}/device-components`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setComponents(res.data);
@@ -152,7 +152,7 @@ export default function DeviceDashboardClient({
 
     try {
       const res = await axios.post<AssetComponent>(
-        `${getBackendBaseUrl()}/assets/${selectedId}/device-components`,
+        `${getBackendBaseUrl()}/api/assets/${selectedId}/device-components`,
         prefillLaptopDetails(componentForm, selectedAsset),
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
@@ -200,7 +200,7 @@ export default function DeviceDashboardClient({
 
     try {
       const res = await axios.put<AssetComponent>(
-        `${getBackendBaseUrl()}/device-components/${editingComponent.id}`,
+        `${getBackendBaseUrl()}/api/device-components/${editingComponent.id}`,
         editForm,
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
@@ -226,7 +226,7 @@ export default function DeviceDashboardClient({
     setError("");
     setSuccess("");
     try {
-      await axios.delete(`${getBackendBaseUrl()}/device-components/${componentId}`, {
+      await axios.delete(`${getBackendBaseUrl()}/api/device-components/${componentId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setComponents((current) => current.filter((component) => component.id !== componentId));

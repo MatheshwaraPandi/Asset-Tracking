@@ -10,10 +10,11 @@ import {
   Wrench,
   LogOut,
   Menu,
-  X
+  X,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useState } from "react";
+
 import { orgConfig } from "@/lib/org";
 
 interface SidebarNavigationProps {
@@ -21,20 +22,35 @@ interface SidebarNavigationProps {
   userName: string;
 }
 
-export default function SidebarNavigation({ userRole, userName }: SidebarNavigationProps) {
+export default function SidebarNavigation({
+  userRole,
+  userName,
+}: SidebarNavigationProps) {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = useState(false);
 
-  const isAdmin = userRole === "admin" || userRole === "hr";
-  const toggleOpen = () => setIsOpen((prev) => !prev);
-  const close = () => setIsOpen(false);
+  const [isOpen, setIsOpen] =
+    useState(false);
+
+  const isAdmin =
+    userRole === "admin" ||
+    userRole === "hr";
+
+  const toggleOpen = () => {
+    setIsOpen((prev) => !prev);
+  };
+
+  const close = () => {
+    setIsOpen(false);
+  };
 
   const navigationItems = [
     {
       label: "Dashboard",
       href: "/dashboard",
       icon: BarChart3,
-      description: isAdmin ? "Overview" : "My assets",
+      description: isAdmin
+        ? "Overview"
+        : "My assets",
       show: true,
     },
     {
@@ -67,106 +83,371 @@ export default function SidebarNavigation({ userRole, userName }: SidebarNavigat
     },
   ];
 
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) => {
+    return pathname === href;
+  };
 
   const handleLogout = async () => {
-    await signOut({ redirect: true, callbackUrl: "/login" });
+    await signOut({
+      redirect: true,
+      callbackUrl: "/login",
+    });
   };
 
   return (
     <>
-      {/* Mobile Menu Button */}
+      {/* ===================================================== */}
+      {/* MOBILE MENU BUTTON */}
+      {/* ===================================================== */}
+
       <button
         onClick={toggleOpen}
-        className="hrms-btn fixed top-4 left-4 z-50 p-2 md:hidden"
+        className="
+          fixed
+          left-4
+          top-4
+          z-50
+          rounded-xl
+          border
+          p-2
+          shadow-lg
+          backdrop-blur-xl
+          transition-all
+          md:hidden
+        "
+        style={{
+          borderColor: "var(--border)",
+          background: "var(--panel)",
+          color: "var(--text-strong)",
+        }}
       >
-        {isOpen ? <X size={20} /> : <Menu size={20} />}
+        {isOpen ? (
+          <X size={20} />
+        ) : (
+          <Menu size={20} />
+        )}
       </button>
 
-      {/* Sidebar */}
+      {/* ===================================================== */}
+      {/* SIDEBAR */}
+      {/* ===================================================== */}
+
       <aside
-        className={`fixed left-0 top-0 h-screen w-64 transform transition-transform duration-300 ease-in-out md:translate-x-0 z-40 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        } rounded-r-[32px] border-r backdrop-blur-xl flex flex-col`}
-        style={{ borderColor: "var(--border)", background: "var(--surface)" }}
+        className={`
+          fixed
+          left-0
+          top-0
+          z-40
+          flex
+          h-screen
+          w-64
+          flex-col
+          border-r
+          backdrop-blur-2xl
+          transition-transform
+          duration-300
+          ease-in-out
+          md:translate-x-0
+          ${
+            isOpen
+              ? "translate-x-0"
+              : "-translate-x-full"
+          }
+        `}
+        style={{
+          borderColor: "var(--border)",
+          background:
+            "var(--surface, var(--panel))",
+        }}
       >
-        {/* Header */}
-        <div className="border-b p-6" style={{ borderColor: "var(--border)" }}>
-            <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-white" style={{ background: "var(--accent)" }}>
-              {orgConfig.shortName.charAt(0)}
+        {/* ===================================================== */}
+        {/* HEADER */}
+        {/* ===================================================== */}
+
+        <div
+          className="border-b p-6"
+          style={{
+            borderColor: "var(--border)",
+          }}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className="
+                flex
+                h-11
+                w-11
+                items-center
+                justify-center
+                rounded-2xl
+                text-sm
+                font-black
+                shadow-lg
+              "
+              style={{
+                background: "var(--accent)",
+                color: "white",
+              }}
+            >
+              {orgConfig.shortName
+                .charAt(0)
+                .toUpperCase()}
             </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="text-sm font-bold truncate" style={{ color: "var(--text-strong)" }}>{orgConfig.name}</h2>
-              <p className="text-xs" style={{ color: "var(--text-soft)" }}>Asset Management</p>
+
+            <div className="min-w-0 flex-1">
+              <h2
+                className="
+                  truncate
+                  text-sm
+                  font-black
+                "
+                style={{
+                  color:
+                    "var(--text-strong)",
+                }}
+              >
+                {orgConfig.name}
+              </h2>
+
+              <p
+                className="mt-0.5 text-xs"
+                style={{
+                  color: "var(--text-soft)",
+                }}
+              >
+                Asset Management
+              </p>
             </div>
           </div>
         </div>
 
-        {/* User Info */}
-        <div className="border-b px-4 py-4" style={{ borderColor: "var(--border)" }}>
-          <div className="rounded-lg p-3 border" style={{ borderColor: "var(--border)", background: "var(--panel-muted)" }}>
-            <p className="text-xs" style={{ color: "var(--text-soft)" }}>Logged in as</p>
-            <p className="text-sm font-semibold truncate mt-1" style={{ color: "var(--text-strong)" }}>{userName}</p>
-            <div className="mt-2 flex items-center gap-1 rounded px-2 py-1" style={{ background: "var(--button-idle-hover-bg)" }}>
-              <div className="h-2 w-2 rounded-full bg-emerald-400"></div>
-              <span className="text-xs capitalize" style={{ color: "var(--text-muted)" }}>
-                {userRole === "admin" ? "Default Admin" : userRole === "hr" ? "HR Admin" : "Employee"}
+        {/* ===================================================== */}
+        {/* USER INFO */}
+        {/* ===================================================== */}
+
+        <div
+          className="border-b px-4 py-4"
+          style={{
+            borderColor: "var(--border)",
+          }}
+        >
+          <div
+            className="
+              rounded-2xl
+              border
+              p-4
+              shadow-sm
+            "
+            style={{
+              borderColor: "var(--border)",
+              background:
+                "var(--panel-muted)",
+            }}
+          >
+            <p
+              className="text-xs"
+              style={{
+                color: "var(--text-soft)",
+              }}
+            >
+              Logged in as
+            </p>
+
+            <p
+              className="
+                mt-1
+                truncate
+                text-sm
+                font-bold
+              "
+              style={{
+                color:
+                  "var(--text-strong)",
+              }}
+            >
+              {userName}
+            </p>
+
+            <div
+              className="
+                mt-3
+                flex
+                items-center
+                gap-2
+                rounded-xl
+                px-3
+                py-2
+              "
+              style={{
+                background:
+                  "var(--button-idle-hover-bg)",
+              }}
+            >
+              <div className="h-2 w-2 rounded-full bg-emerald-400" />
+
+              <span
+                className="
+                  text-xs
+                  font-medium
+                  capitalize
+                "
+                style={{
+                  color:
+                    "var(--text-muted)",
+                }}
+              >
+                {userRole === "admin"
+                  ? "Default Admin"
+                  : userRole === "hr"
+                  ? "HR Admin"
+                  : "Employee"}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-2">
+        {/* ===================================================== */}
+        {/* NAVIGATION */}
+        {/* ===================================================== */}
+
+        <nav className="flex-1 space-y-2 overflow-y-auto px-3 py-4">
           {navigationItems
             .filter((item) => item.show)
-            .map((item, index) => {
+            .map((item) => {
               const Icon = item.icon;
-              const isCurrentActive = item.href ? isActive(item.href) : false;
+
+              const active =
+                item.href
+                  ? isActive(item.href)
+                  : false;
 
               return (
                 <Link
-                  key={index}
-                  href={item.href || "#"}
+                  key={item.href}
+                  href={item.href}
                   onClick={close}
-                  className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all"
+                  className="
+                    group
+                    flex
+                    items-center
+                    gap-3
+                    rounded-2xl
+                    border
+                    px-4
+                    py-3
+                    text-sm
+                    transition-all
+                    duration-200
+                  "
                   style={
-                    isCurrentActive
-                      ? { background: "var(--accent-soft)", color: "var(--text-strong)", border: "1px solid var(--accent)" }
-                      : { color: "var(--text-muted)" }
+                    active
+                      ? {
+                          background:
+                            "var(--accent-soft)",
+                          border:
+                            "1px solid var(--accent)",
+                          color:
+                            "var(--text-strong)",
+                        }
+                      : {
+                          border:
+                            "1px solid transparent",
+                          color:
+                            "var(--text-muted)",
+                        }
                   }
                 >
-                  <Icon size={18} />
+                  <Icon
+                    size={18}
+                    className="
+                      shrink-0
+                      transition-transform
+                      duration-200
+                      group-hover:scale-110
+                    "
+                  />
+
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold truncate">{item.label}</div>
-                    <div className="text-xs mt-0.5 truncate" style={{ color: "var(--text-soft)" }}>{item.description}</div>
+                    <div
+                      className="
+                        truncate
+                        font-semibold
+                      "
+                    >
+                      {item.label}
+                    </div>
+
+                    <div
+                      className="
+                        mt-0.5
+                        truncate
+                        text-xs
+                      "
+                      style={{
+                        color:
+                          "var(--text-soft)",
+                      }}
+                    >
+                      {item.description}
+                    </div>
                   </div>
                 </Link>
               );
             })}
         </nav>
 
-        {/* Footer */}
-        <div className="border-t p-4 space-y-2" style={{ borderColor: "var(--border)" }}>
+        {/* ===================================================== */}
+        {/* FOOTER */}
+        {/* ===================================================== */}
+
+        <div
+          className="border-t p-4"
+          style={{
+            borderColor: "var(--border)",
+          }}
+        >
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors"
-            style={{ color: "#e11d48" }}
+            className="
+              flex
+              w-full
+              items-center
+              gap-3
+              rounded-2xl
+              px-4
+              py-3
+              text-sm
+              font-bold
+              transition-all
+              hover:bg-red-500/10
+            "
+            style={{
+              color: "#ef4444",
+            }}
           >
             <LogOut size={18} />
-            Sign Out
+
+            <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
-      {/* Overlay for mobile */}
-       {isOpen && (
-         <div
-           className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 md:hidden"
-           onClick={close}
-         />
-       )}
-     </>
-   );
- }
+      {/* ===================================================== */}
+      {/* MOBILE OVERLAY */}
+      {/* ===================================================== */}
+
+      {isOpen && (
+        <div
+          className="
+            fixed
+            inset-0
+            z-30
+            bg-black/50
+            backdrop-blur-sm
+            md:hidden
+          "
+          onClick={close}
+        />
+      )}
+    </>
+  );
+}

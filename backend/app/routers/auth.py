@@ -53,6 +53,7 @@ async def login(
 
 
 @router.post("/api/auth/employee-login")
+@router.post("/auth/employee-login")
 async def employee_login(
     payload: schemas.EmployeeLogin,
     db: Session = Depends(get_db),
@@ -117,6 +118,7 @@ async def employee_login(
 
 
 @router.post("/api/auth/change-password")
+@router.post("/auth/change-password")
 async def change_password(
     payload: schemas.EmployeeChangePassword,
     db: Session = Depends(get_db),
@@ -179,6 +181,7 @@ async def change_password(
 
 
 @router.get("/api/me")
+@router.get("/me")
 def get_me(
     user: AuthenticatedUser = Depends(
         get_current_user

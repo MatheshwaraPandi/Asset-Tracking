@@ -1,9 +1,9 @@
 import os
-import shutil
 import smtplib
 
 from dataclasses import dataclass
 from email.message import EmailMessage
+from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, HTTPException, UploadFile, status
@@ -265,6 +265,7 @@ def save_upload(
     try:
 
         with file_path.open("wb") as file_obj:
+
             max_bytes = int(
                 os.getenv(
                     "MAX_UPLOAD_BYTES",
@@ -273,20 +274,39 @@ def save_upload(
             )
 
             total = 0
+
             while True:
+
                 chunk = upload.file.read(1024 * 1024)
+
                 if not chunk:
                     break
+
                 total += len(chunk)
+
                 if total > max_bytes:
+
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail=f"Image too large. Max {max_bytes} bytes allowed",
                     )
+
                 file_obj.write(chunk)
 
     finally:
         upload.file.close()
+
+    # ==================================================
+    # PUBLIC HTTPS URL FIX
+    # ==================================================
+
+    public_base_url = os.getenv(
+        "PUBLIC_BASE_URL",
+        ""
+    ).rstrip("/")
+
+    if public_base_url:
+        return f"{public_base_url}/api/uploads/{filename}"
 
     return f"/api/uploads/{filename}"
 
@@ -424,3 +444,4 @@ def require_roles(*roles: str):
         return user
 
     return dependency
+

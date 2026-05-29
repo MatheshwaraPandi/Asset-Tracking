@@ -242,6 +242,62 @@ class AssetOut(BaseModel):
         from_attributes = True
 
 
+class PublicAssetOut(BaseModel):
+
+    id: int
+
+    employee_name: Optional[str] = None
+    employee_id: Optional[str] = None
+
+    email: Optional[str] = None
+
+    department: Optional[str] = None
+    location: Optional[str] = None
+
+    laptop_no: Optional[str] = None
+    charger_no: Optional[str] = None
+    mouse_no: Optional[str] = None
+    headset_no: Optional[str] = None
+
+    other_devices: Optional[str] = None
+
+    hostname: Optional[str] = None
+    os_name: Optional[str] = None
+
+    brand: Optional[str] = None
+    model: Optional[str] = None
+    model_number: Optional[str] = None
+    serial_number: Optional[str] = None
+
+    cpu: Optional[str] = None
+    ram: Optional[str] = None
+    storage: Optional[str] = None
+    network_connection: Optional[str] = None
+    os_installation_date: Optional[str] = None
+    user_accounts: Optional[str] = None
+
+    service_status: Optional[str] = None
+    service_notes: Optional[str] = None
+    service_vendor: Optional[str] = None
+    service_handover_date: Optional[str] = None
+    service_return_date: Optional[str] = None
+    service_invoice_number: Optional[str] = None
+    service_invoice_amount: Optional[str] = None
+
+    laptop_front_image: Optional[str] = None
+    laptop_rear_image: Optional[str] = None
+    mouse_image: Optional[str] = None
+    charger_image: Optional[str] = None
+    service_invoice_path: Optional[str] = None
+
+    asset_status: Optional[str] = None
+    assignment_status: Optional[str] = None
+    is_active: bool = True
+
+    class Config:
+        from_attributes = True
+
+
 # =========================================================
 # ASSET CREDENTIALS
 # =========================================================
@@ -385,6 +441,7 @@ class EmployeePasswordChange(BaseModel):
     new_password: str
 
 
+
 # =========================================================
 # TRACKING
 # =========================================================
@@ -396,6 +453,47 @@ class AssetTrackingUpdate(BaseModel):
 
     assignment_status: str
     assignment_status_date: Optional[str] = None
+
+
+class AssetTrackingResponse(BaseModel):
+
+    asset_id: int
+
+    # =====================================================
+    # ASSET STATUS
+    # =====================================================
+
+    asset_status: Optional[str] = None
+    asset_status_date: Optional[str] = None
+
+    asset_status_last_updated_at: Optional[datetime] = None
+    asset_status_last_updated_by: Optional[str] = None
+
+    # =====================================================
+    # ASSIGNMENT STATUS
+    # =====================================================
+
+    assignment_status: Optional[str] = None
+    assignment_status_date: Optional[str] = None
+
+    assignment_status_last_updated_at: Optional[datetime] = None
+    assignment_status_last_updated_by: Optional[str] = None
+
+    # =====================================================
+    # ACTIVE STATUS
+    # =====================================================
+
+    is_active: bool = True
+
+    inactive_reason: Optional[str] = None
+    inactive_reason_detail: Optional[str] = None
+
+    inactive_reason_updated_at: Optional[datetime] = None
+    inactive_reason_updated_by: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
 
 
 # =========================================================

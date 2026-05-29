@@ -9,7 +9,7 @@ import { getBackendBaseUrl } from "@/lib/backend-url";
 import { orgConfig } from "@/lib/org";
 
 async function getAssets(accessToken: string): Promise<Asset[]> {
-  const response = await fetch(`${getBackendBaseUrl()}/assets`, {
+  const response = await fetch(`${getBackendBaseUrl()}/api/assets`, {
     cache: "no-store",
     headers: {
       Authorization: `Bearer ${accessToken}`,

@@ -19,9 +19,9 @@ import {
   useState,
 } from "react";
 
-import { getBackendOrigin, getBackendBaseUrl } from "@/lib/backend-url";
+import { getBackendBaseUrl } from "@/lib/backend-url";
 import type { Asset } from "@/lib/asset";
-import { formatValue, getAssetDisplayName } from "@/lib/asset";
+import { formatValue, getAssetDisplayName, resolveAssetImageUrl } from "@/lib/asset";
 import { prepareUploadImage } from "@/lib/image-processing";
 
 type EmployeeAssetEditorProps = {
@@ -51,16 +51,7 @@ function getSelfServiceForm(asset: Asset): SelfServiceForm {
 }
 
 function getImageUrl(path?: string | null) {
-  if (!path) return null;
-
-  if (
-    path.startsWith("http://") ||
-    path.startsWith("https://")
-  ) {
-    return path;
-  }
-
-  return `${getBackendOrigin()}${path}`;
+  return resolveAssetImageUrl(path);
 }
 
 export default function EmployeeAssetEditor({
@@ -166,7 +157,7 @@ export default function EmployeeAssetEditor({
     try {
       const response =
         await axios.put<Asset>(
-          `${getBackendBaseUrl()}/assets/${selectedAsset.id}/self-service`,
+          `${getBackendBaseUrl()}/api/assets/${selectedAsset.id}/self-service`,
           form,
           {
             headers: {
@@ -227,7 +218,7 @@ export default function EmployeeAssetEditor({
         await axios.post<{
           upload_token: string;
         }>(
-          `${getBackendBaseUrl()}/assets/${selectedAsset.id}/self-service-upload-token`,
+          `${getBackendBaseUrl()}/api/assets/${selectedAsset.id}/self-service-upload-token`,
           {},
           {
             headers: {
@@ -268,7 +259,7 @@ export default function EmployeeAssetEditor({
 
       const uploadResponse =
         await fetch(
-          `${getBackendBaseUrl()}/public/upload/${encodeURIComponent(
+          `${getBackendBaseUrl()}/api/public/upload/${encodeURIComponent(
             tokenResponse.data.upload_token
           )}`,
           {

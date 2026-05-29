@@ -42,7 +42,7 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     try {
-      const response = await fetch(`${getBackendBaseUrl()}/auth/change-password`, {
+      const response = await fetch(`${getBackendBaseUrl()}/api/auth/change-password`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

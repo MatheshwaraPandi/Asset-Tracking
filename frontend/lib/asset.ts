@@ -1,3 +1,5 @@
+import { getBackendOrigin } from "@/lib/backend-url";
+
 export type Asset = {
   id: number;
 
@@ -264,4 +266,27 @@ export function getAssetAuthenticatedUrl(assetId: number) {
         : getAppBaseUrl();
 
   return `${baseUrl}/asset/${assetId}`;
+}
+
+export function resolveAssetImageUrl(path?: string | null) {
+  if (!path) return null;
+
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      const url = new URL(path);
+      if (url.pathname.includes("/api/uploads/") || url.pathname.startsWith("/uploads/")) {
+        return `${getBackendOrigin()}${url.pathname}${url.search}${url.hash}`;
+      }
+    } catch {
+      return path;
+    }
+
+    return path;
+  }
+
+  if (path.startsWith("/api/uploads/") || path.startsWith("/uploads/")) {
+    return `${getBackendOrigin()}${path}`;
+  }
+
+  return path;
 }

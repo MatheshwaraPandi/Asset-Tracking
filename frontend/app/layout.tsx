@@ -1,37 +1,89 @@
 import type { Metadata } from "next";
+
 import { orgConfig } from "@/lib/org";
 import ThemeSwitcher from "@/components/theme-switcher";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: `${orgConfig.name} | Asset Operations`,
-  description: "Asset inventory, HR visibility, and repair tracking console",
+  description:
+    "Asset inventory, HR visibility, and repair tracking console",
 };
 
 const themeInitScript = `
-(() => {
-  const storageKey = "asset-rmm-theme";
-  const stored = localStorage.getItem(storageKey) || "system";
-  const resolved = stored === "system"
-    ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-    : stored;
-  document.documentElement.dataset.theme = resolved;
-  document.documentElement.dataset.themeMode = stored;
-  document.documentElement.classList.toggle("dark", resolved === "dark");
+(function () {
+  try {
+    const storageKey = "asset-rmm-theme";
+
+    const storedTheme =
+      localStorage.getItem(storageKey) || "system";
+
+    const prefersDark =
+      window.matchMedia(
+        "(prefers-color-scheme: dark)"
+      ).matches;
+
+    const resolvedTheme =
+      storedTheme === "system"
+        ? (prefersDark ? "dark" : "light")
+        : storedTheme;
+
+    const root = document.documentElement;
+
+    root.setAttribute(
+      "data-theme",
+      resolvedTheme
+    );
+
+    root.setAttribute(
+      "data-theme-mode",
+      storedTheme
+    );
+
+    if (resolvedTheme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+  } catch (err) {
+    console.error("Theme init failed", err);
+  }
 })();
 `;
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
-      <body className="min-h-full transition-colors duration-300">
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <main className="min-h-full">{children}</main>
-        <div className="fixed bottom-5 left-5 z-50">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className="h-full"
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: themeInitScript,
+          }}
+        />
+      </head>
+
+      <body
+        suppressHydrationWarning
+        className="
+          min-h-screen
+          bg-[var(--background)]
+          text-[var(--foreground)]
+        "
+      >
+        <main className="min-h-screen">
+          {children}
+        </main>
+
+        <div className="fixed bottom-5 left-5 z-[9999]">
           <ThemeSwitcher />
         </div>
       </body>
