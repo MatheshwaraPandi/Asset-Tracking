@@ -50,6 +50,16 @@ export default async function PublicAssetPage(props: PageProps) {
   const mouseImg = imgUrl(asset.mouse_image);
   const chargerImg = imgUrl(asset.charger_image);
   const invoiceUrl = imgUrl(asset.service_invoice_path);
+  const preferredSpecs = [
+    { label: "Hostname", value: asset.hostname },
+    { label: "Serial Number", value: asset.serial_number },
+    { label: "CPU", value: asset.cpu },
+    { label: "CPU Count", value: asset.number_of_cpus },
+    { label: "Cores / CPU", value: asset.cores_per_cpu },
+    { label: "Logical Processors", value: asset.logical_processors },
+    { label: "RAM", value: asset.ram },
+    { label: "Storage", value: asset.storage },
+  ];
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-3 py-6 text-white sm:px-4 sm:py-8">
@@ -66,6 +76,38 @@ export default async function PublicAssetPage(props: PageProps) {
             Scanned via QR. Shows employee assignment, system info, and uploaded images.
           </p>
         </header>
+
+        <section className="rounded-2xl border border-cyan-500/25 bg-white/5 p-4 shadow-lg shadow-cyan-500/5 sm:p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-300 sm:text-sm">
+                Preferred Summary
+              </p>
+              <h2 className="mt-1 text-lg font-black text-white sm:text-2xl">
+                Most useful system details first
+              </h2>
+            </div>
+            <div className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-200">
+              QR View
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {preferredSpecs.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl border border-white/15 bg-slate-900/50 p-4 shadow-md shadow-black/20"
+              >
+                <div className="text-xs font-bold uppercase tracking-wide text-cyan-300">
+                  {item.label}
+                </div>
+                <div className="mt-2 text-sm font-semibold break-words text-white sm:text-base">
+                  {formatValue(item.value)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* ================= EMPLOYEE ================= */}
         <AccordionSection
@@ -95,9 +137,14 @@ export default async function PublicAssetPage(props: PageProps) {
             <MobileAssetField label="Model" value={asset.model} />
             <MobileAssetField label="Model Number" value={asset.model_number} />
             <MobileAssetField label="CPU" value={asset.cpu} />
+            <MobileAssetField label="CPU Count" value={asset.number_of_cpus} />
+            <MobileAssetField label="Cores per CPU" value={asset.cores_per_cpu} />
+            <MobileAssetField label="Logical Processors" value={asset.logical_processors} />
             <MobileAssetField label="RAM" value={asset.ram} />
             <MobileAssetField label="Storage" value={asset.storage} />
             <MobileAssetField label="Network" value={asset.network_connection} />
+            <MobileAssetField label="OS Installation Date" value={asset.os_installation_date} />
+            <MobileAssetField label="User Accounts" value={asset.user_accounts} />
           </div>
         </AccordionSection>
 

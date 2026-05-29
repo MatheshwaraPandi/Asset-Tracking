@@ -270,6 +270,9 @@ class PublicAssetOut(BaseModel):
     serial_number: Optional[str] = None
 
     cpu: Optional[str] = None
+    number_of_cpus: Optional[str] = None
+    cores_per_cpu: Optional[str] = None
+    logical_processors: Optional[str] = None
     ram: Optional[str] = None
     storage: Optional[str] = None
     network_connection: Optional[str] = None
